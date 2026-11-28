@@ -1,0 +1,40 @@
+{
+  "name": "CUI Freelance API",
+  "description": "Backend API for CUI Freelancing Platform",
+  "buildpacks": [
+    {
+      "url": "heroku/python"
+    }
+  ],
+  "formation": {
+    "web": {
+      "quantity": 1
+    }
+  },
+  "env": {
+    "SUPABASE_URL": {
+      "description": "Supabase project URL",
+      "required": true
+    },
+    "SUPABASE_SERVICE_ROLE_KEY": {
+      "description": "Supabase service role key",
+      "required": true
+    },
+    "SUPABASE_JWT_SECRET": {
+      "description": "Supabase JWT secret",
+      "required": true
+    },
+    "FRONTEND_ORIGIN": {
+      "description": "Frontend origin URL for CORS",
+      "value": "https://your-frontend-domain.com"
+    },
+    "ENVIRONMENT": {
+      "description": "Application environment",
+      "value": "production"
+    },
+    "ALLOWED_EMAIL_DOMAINS": {
+      "description": "Comma-separated list of allowed email domains",
+      "value": "comsats.edu.pk,cuilahore.edu.pk,cuivehari.edu.pk,cuiatd.edu.pk"
+    }
+  }
+}
