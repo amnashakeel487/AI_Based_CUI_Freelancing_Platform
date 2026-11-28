@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Button, Checkbox, Input } from '../../components/ui'
+import { Eye, EyeOff } from 'lucide-react'
+import { Button, Checkbox, Field, cn } from '../../components/ui'
 import { isEmail } from '../../utils/validate'
 import { supabase } from '../../lib/supabase'
 
@@ -35,6 +36,7 @@ export default function Login() {
   const [v, setV]       = useState({ email: '', password: '', remember: false })
   const [err, setErr]   = useState({})
   const [busy, setBusy] = useState(false)
+  const [showPw, setShowPw] = useState(false)
   const set = (k) => (e) => setV({ ...v, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
   const submit = async (e) => {
@@ -105,10 +107,48 @@ export default function Login() {
           {err.general}
         </div>
       )}
-      <Input label="Email" name="email" type="email" value={v.email}
-        onChange={set('email')} error={err.email} autoComplete="email" />
-      <Input label="Password" name="password" type="password" value={v.password}
-        onChange={set('password')} error={err.password} autoComplete="current-password" />
+      {/* Email */}
+      <Field label="Email" required htmlFor="login-email" error={err.email}>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={v.email}
+          onChange={set('email')}
+          aria-invalid={!!err.email}
+          className={cn(
+            'h-10 w-full rounded-lg border bg-white px-3 text-sm text-navy placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/20',
+            err.email ? 'border-bad' : 'border-line focus:border-brand'
+          )}
+        />
+      </Field>
+      {/* Password with show/hide toggle */}
+      <Field label="Password" required htmlFor="login-password" error={err.password}>
+        <div className="relative">
+          <input
+            id="login-password"
+            name="password"
+            type={showPw ? 'text' : 'password'}
+            autoComplete="current-password"
+            value={v.password}
+            onChange={set('password')}
+            aria-invalid={!!err.password}
+            className={cn(
+              'h-10 w-full rounded-lg border bg-white px-3 pr-10 text-sm text-navy placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/20',
+              err.password ? 'border-bad' : 'border-line focus:border-brand'
+            )}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPw((s) => !s)}
+            aria-label={showPw ? 'Hide password' : 'Show password'}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-navy"
+          >
+            {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
+      </Field>
       <div className="flex items-center justify-between">
         <Checkbox label="Remember me" checked={v.remember} onChange={set('remember')} />
         <Link to="/forgot-password" className="text-sm font-semibold text-brand hover:underline">

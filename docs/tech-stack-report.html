@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CUI Freelance Platform — Tech Stack & Architecture Report</title>
+<style>
+  /* ── Reset & base ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #1e293b;
+    background: #f8fafc;
+  }
+
+  /* ── Page shell ───────────────────────────────────────────── */
+  .page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 36px;
+    background: #fff;
+    box-shadow: 0 0 40px rgba(0,0,0,.08);
+    min-height: 100vh;
+  }
+
+  /* ── Cover header ─────────────────────────────────────────── */
+  .cover {
+    background: linear-gradient(135deg, #102B52 0%, #1769E8 100%);
+    border-radius: 12px;
+    padding: 40px 36px 36px;
+    color: #fff;
+    margin-bottom: 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    right: -40px; top: -40px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.06);
+  }
+  .cover-badge {
+    display: inline-block;
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .cover h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .cover p { font-size: 13px; opacity: .82; max-width: 480px; }
+  .cover-meta {
+    margin-top: 20px;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .cover-meta span {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: .75;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+  }
+  .cover-meta strong { opacity: 1; font-size: 13px; display: block; margin-top: 1px; }
+
+  /* ── Section headings ─────────────────────────────────────── */
+  .section-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #102B52;
+    border-left: 4px solid #1769E8;
+    padding-left: 10px;
+    margin: 32px 0 14px;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+  }
+  .sub-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1769E8;
+    margin: 18px 0 8px;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+  }
+
+  /* ── Tech cards grid ──────────────────────────────────────── */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+
+  .tech-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 14px 12px;
+    background: #f8fafc;
+    transition: box-shadow .2s;
+  }
+  .tech-card:hover { box-shadow: 0 4px 14px rgba(23,105,232,.12); border-color: #bfdbfe; }
+
+  .tech-card-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    margin-bottom: 8px;
+  }
+  .tech-card h3 { font-size: 13px; font-weight: 700; color: #102B52; }
+  .tech-card .ver {
+    display: inline-block;
+    background: #EBF4FF;
+    color: #1769E8;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-top: 2px;
+  }
+  .tech-card p { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+  /* icon bg tones */
+  .ic-blue   { background: #EBF4FF; }
+  .ic-orange { background: #fff7ed; }
+  .ic-green  { background: #f0fdf4; }
+  .ic-purple { background: #faf5ff; }
+  .ic-red    { background: #fff1f2; }
+  .ic-yellow { background: #fefce8; }
+  .ic-teal   { background: #f0fdfa; }
+  .ic-navy   { background: #EBF4FF; }
+  .ic-gray   { background: #f1f5f9; }
+
+  /* ── Language badge row ───────────────────────────────────── */
+  .lang-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .lang-badge {
+    display: flex; align-items: center; gap: 7px;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 5px 14px 5px 10px;
+    background: #f8fafc;
+    font-size: 12px; font-weight: 600; color: #102B52;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Table ────────────────────────────────────────────────── */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 6px; }
+  thead { background: #102B52; color: #fff; }
+  thead th { padding: 8px 12px; text-align: left; font-weight: 600; font-size: 11px; letter-spacing: .3px; }
+  tbody tr:nth-child(even) { background: #f8fafc; }
+  tbody tr:hover { background: #EBF4FF; }
+  tbody td { padding: 7px 12px; border-bottom: 1px solid #e2e8f0; color: #1e293b; vertical-align: top; }
+  .tag {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 10px; font-weight: 600;
+  }
+  .tag-fe { background: #EBF4FF; color: #1769E8; }
+  .tag-be { background: #f0fdf4; color: #16a34a; }
+  .tag-db { background: #faf5ff; color: #7c3aed; }
+  .tag-auth { background: #fff7ed; color: #ea580c; }
+  .tag-dev { background: #f1f5f9; color: #475569; }
+
+  /* ── Architecture diagram ─────────────────────────────────── */
+  .arch-wrap { overflow-x: auto; }
+  .arch {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 560px;
+    padding: 8px 0;
+  }
+
+  .arch-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .arch-box {
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    min-width: 110px;
+    border: 1.5px solid transparent;
+    line-height: 1.4;
+  }
+  .ab-browser  { background: #EBF4FF; border-color: #93c5fd; color: #1e40af; }
+  .ab-vite     { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+  .ab-react    { background: #EBF4FF; border-color: #7dd3fc; color: #0369a1; }
+  .ab-router   { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+  .ab-supabase-fe { background: #faf5ff; border-color: #d8b4fe; color: #6b21a8; }
+  .ab-api-layer { background: #fefce8; border-color: #fde047; color: #854d0e; }
+  .ab-fastapi  { background: #f0fdf4; border-color: #86efac; color: #166534; }
+  .ab-pydantic { background: #fff1f2; border-color: #fecaca; color: #991b1b; }
+  .ab-supabase-be { background: #faf5ff; border-color: #d8b4fe; color: #6b21a8; }
+  .ab-postgres { background: #EBF4FF; border-color: #93c5fd; color: #1e40af; }
+  .ab-rls      { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+
+  .arch-arrow {
+    font-size: 18px;
+    color: #94a3b8;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 2px 0;
+    line-height: 1;
+  }
+  .arch-arrow small { font-size: 9px; color: #94a3b8; font-weight: 600; letter-spacing: .3px; }
+
+  .arch-divider {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .arch-divider hr { flex: 1; border: none; border-top: 1.5px dashed #cbd5e1; }
+  .arch-divider span {
+    font-size: 10px; font-weight: 700; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: .4px;
+    white-space: nowrap;
+  }
+
+  /* ── Module chart ─────────────────────────────────────────── */
+  .module-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .module-card {
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+  }
+  .module-header {
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .mh-fe  { background: #1769E8; color: #fff; }
+  .mh-be  { background: #16a34a; color: #fff; }
+  .mh-db  { background: #7c3aed; color: #fff; }
+  .mh-auth{ background: #ea580c; color: #fff; }
+  .module-body { padding: 10px 14px; }
+  .module-body li { font-size: 11.5px; color: #374151; padding: 2px 0; list-style: none; }
+  .module-body li::before { content: '→ '; color: #1769E8; font-weight: 700; }
+  .mh-be  ~ .module-body li::before { color: #16a34a; }
+  .mh-db  ~ .module-body li::before { color: #7c3aed; }
+  .mh-auth~ .module-body li::before { color: #ea580c; }
+
+  /* ── Project module flowchart ─────────────────────────────── */
+  .flow {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    overflow-x: auto;
+    padding: 8px 0 16px;
+  }
+  .flow-col {
+    display: flex; flex-direction: column; align-items: center;
+    min-width: 100px;
+  }
+  .flow-node {
+    background: #102B52;
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+    min-width: 90px;
+    line-height: 1.4;
+  }
+  .flow-node.client { background: #1769E8; }
+  .flow-node.auth   { background: #ea580c; }
+  .flow-node.proj   { background: #0f766e; }
+  .flow-node.hire   { background: #7c3aed; }
+  .flow-node.work   { background: #16a34a; }
+  .flow-node.msg    { background: #0284c7; }
+  .flow-node.pay    { background: #d97706; }
+  .flow-node.rev    { background: #db2777; }
+  .flow-arrow-h {
+    font-size: 18px; color: #94a3b8;
+    padding: 0 4px; align-self: center;
+    margin-top: -6px;
+  }
+  .flow-down {
+    font-size: 14px; color: #94a3b8; margin: 2px 0;
+  }
+  .flow-label {
+    font-size: 9px; color: #64748b; text-align: center;
+    margin-top: 3px; max-width: 90px;
+  }
+
+  /* ── Callout box ─────────────────────────────────────────── */
+  .callout {
+    border-left: 4px solid #1769E8;
+    background: #EBF4FF;
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #1e3a5f;
+    margin: 12px 0;
+  }
+  .callout strong { color: #102B52; }
+
+  /* ── Print ────────────────────────────────────────────────── */
+  @media print {
+    body { background: #fff; }
+    .page { box-shadow: none; padding: 20px 24px; }
+    .tech-card:hover { box-shadow: none; }
+    .cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    thead { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .module-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .flow-node { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  .print-btn {
+    position: fixed; top: 18px; right: 18px;
+    background: #1769E8; color: #fff;
+    border: none; border-radius: 8px;
+    padding: 8px 18px; font-size: 13px; font-weight: 600;
+    cursor: pointer; box-shadow: 0 2px 10px rgba(23,105,232,.35);
+    z-index: 999;
+  }
+  .print-btn:hover { background: #1558c0; }
+  @media print { .print-btn { display: none; } }
+</style>
+</head>
+<body>
+<button class="print-btn" onclick="window.print()">🖨 Save as PDF</button>
+
+<div class="page">
+
+  <!-- ══════════════ COVER ══════════════ -->
+  <div class="cover">
+    <div class="cover-badge">Technical Report</div>
+    <h1>AI-Based CUI Freelancing Platform</h1>
+    <p>Tools, technologies, programming languages, and system architecture used in the Freelancer and Client modules.</p>
+    <div class="cover-meta">
+      <div><span>Institution</span><strong>COMSATS University Islamabad</strong></div>
+      <div><span>Platform</span><strong>CUI Freelance</strong></div>
+      <div><span>Version</span><strong>0.3.0</strong></div>
+      <div><span>Date</span><strong>November 2026</strong></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ 1. PROGRAMMING LANGUAGES ══════════════ -->
+  <div class="section-title">1. Programming Languages</div>
+
+  <div class="lang-row">
+    <div class="lang-badge"><div class="dot" style="background:#f0db4f"></div>JavaScript (ES2022+)</div>
+    <div class="lang-badge"><div class="dot" style="background:#3178c6"></div>JSX (React)</div>
+    <div class="lang-badge"><div class="dot" style="background:#3776ab"></div>Python 3.11+</div>
+    <div class="lang-badge"><div class="dot" style="background:#336791"></div>SQL (PostgreSQL)</div>
+    <div class="lang-badge"><div class="dot" style="background:#06b6d4"></div>CSS (Tailwind)</div>
+    <div class="lang-badge"><div class="dot" style="background:#e34f26"></div>HTML5</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Language</th><th>Where Used</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>JavaScript / JSX</strong></td><td><span class="tag tag-fe">Frontend</span></td><td>All React components, hooks, services, routing, state management</td></tr>
+      <tr><td><strong>Python 3.11+</strong></td><td><span class="tag tag-be">Backend</span></td><td>FastAPI application, Pydantic schemas, business logic, test suite</td></tr>
+      <tr><td><strong>SQL (PostgreSQL)</strong></td><td><span class="tag tag-db">Database</span></td><td>Table definitions, RLS policies, triggers, indexes, stored functions</td></tr>
+      <tr><td><strong>CSS (via Tailwind)</strong></td><td><span class="tag tag-fe">Frontend</span></td><td>All UI styling — utility-first, responsive, no custom CSS files</td></tr>
+      <tr><td><strong>HTML5</strong></td><td><span class="tag tag-fe">Frontend</span></td><td>Single-page app entry point (<code>index.html</code>), semantic markup in JSX</td></tr>
+      <tr><td><strong>PL/pgSQL</strong></td><td><span class="tag tag-db">Database</span></td><td><code>accept_proposal()</code> atomic function, <code>update_updated_at_column()</code> trigger</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ 2. FRONTEND STACK ══════════════ -->
+  <div class="section-title">2. Frontend Technologies</div>
+
+  <div class="sub-title">Core Framework & Build</div>
+  <div class="card-grid">
+    <div class="tech-card">
+      <div class="tech-card-icon ic-blue">⚛️</div>
+      <h3>React</h3><span class="ver">18.3.1</span>
+      <p>UI component library. Hooks, context, memoization for state management.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-orange">⚡</div>
+      <h3>Vite</h3><span class="ver">5.4.21</span>
+      <p>Build tool and dev server. HMR, ES module bundling, production build.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-green">🔀</div>
+      <h3>React Router</h3><span class="ver">6.26.2</span>
+      <p>Client-side routing, nested layouts, protected routes, URL params.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-teal">🎨</div>
+      <h3>Tailwind CSS</h3><span class="ver">3.4.13</span>
+      <p>Utility-first CSS framework. Full design system built on Tailwind tokens.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-blue">🔷</div>
+      <h3>PostCSS</h3><span class="ver">8.4.47</span>
+      <p>CSS processing pipeline — Tailwind and Autoprefixer plugins.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-gray">🖼</div>
+      <h3>Lucide React</h3><span class="ver">0.453.0</span>
+      <p>700+ SVG icon components. Used for all UI icons — no PNG assets.</p>
+    </div>
+  </div>
+
+  <div class="sub-title">Backend Communication & Auth</div>
+  <div class="card-grid">
+    <div class="tech-card">
+      <div class="tech-card-icon ic-purple">🟢</div>
+      <h3>Supabase JS</h3><span class="ver">2.45.4</span>
+      <p>Auth (signIn, signUp, OTP), Realtime subscriptions, Storage uploads.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-yellow">🌐</div>
+      <h3>Fetch API</h3><span class="ver">native</span>
+      <p>All FastAPI REST calls via a custom <code>api.js</code> wrapper with 20s GET cache, PATCH support, and 30s timeout.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-blue">📡</div>
+      <h3>Supabase Realtime</h3><span class="ver">2.45.4</span>
+      <p>Live message delivery in project chat via postgres_changes subscriptions.</p>
+    </div>
+  </div>
+
+  <div class="sub-title">Key Frontend Patterns</div>
+  <table>
+    <thead><tr><th>Pattern</th><th>Implementation</th><th>File(s)</th></tr></thead>
+    <tbody>
+      <tr><td>Auth state</td><td>React Context (<code>AuthContext</code>)</td><td><code>src/context/AuthContext.jsx</code></td></tr>
+      <tr><td>Data fetching</td><td>Custom <code>useAsync</code> hook with stale-prevention</td><td><code>src/hooks/useAsync.js</code></td></tr>
+      <tr><td>GET caching</td><td>20s TTL in-memory Map, cleared on mutations</td><td><code>src/services/api.js</code></td></tr>
+      <tr><td>Route protection</td><td><code>RequireAuth</code> wrapper (role + approval gate)</td><td><code>src/components/RequireAuth.jsx</code></td></tr>
+      <tr><td>Shared UI kit</td><td>Button, Card, Modal, Tabs, Pagination, Badge…</td><td><code>src/components/ui/index.jsx</code></td></tr>
+      <tr><td>Collapsible sidebar</td><td>Group-based nav with auto-open on active route</td><td><code>src/components/navigation/Sidebar.jsx</code></td></tr>
+      <tr><td>Design system</td><td>Tailwind config with Navy, Brand, Page tokens</td><td><code>tailwind.config.js</code></td></tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ 3. BACKEND STACK ══════════════ -->
+  <div class="section-title">3. Backend Technologies</div>
+
+  <div class="card-grid">
+    <div class="tech-card">
+      <div class="tech-card-icon ic-green">🚀</div>
+      <h3>FastAPI</h3><span class="ver">0.104+</span>
+      <p>Async Python REST API. Auto-generated OpenAPI docs at <code>/docs</code>.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-orange">🦄</div>
+      <h3>Uvicorn</h3><span class="ver">0.24+</span>
+      <p>ASGI server running the FastAPI app on port 8000 with <code>--reload</code>.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-red">✅</div>
+      <h3>Pydantic v2</h3><span class="ver">2.14+</span>
+      <p>Request/response schema validation. All field validators use <code>@field_validator</code>.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-blue">⚙️</div>
+      <h3>Pydantic Settings</h3><span class="ver">2.16+</span>
+      <p>Environment variable loading from <code>.env</code> into typed config objects.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-purple">🟢</div>
+      <h3>Supabase-py</h3><span class="ver">2.33+</span>
+      <p>Server-side Supabase client using service role key. Table queries, RPC calls, Storage.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-teal">🌐</div>
+      <h3>HTTPX</h3><span class="ver">0.25+</span>
+      <p>Async HTTP client used internally by supabase-py for Supabase REST calls.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-yellow">🧪</div>
+      <h3>Pytest</h3><span class="ver">7.4+</span>
+      <p>Test suite: 225 unit tests covering schemas, auth gates, ownership checks.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-gray">📧</div>
+      <h3>email-validator</h3><span class="ver">2.2.0</span>
+      <p>Validates <code>EmailStr</code> fields in Pydantic schemas.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-blue">🔑</div>
+      <h3>python-jose / PyJWT</h3><span class="ver">3.3+ / 2.8+</span>
+      <p>JWT token utilities. Auth tokens verified via <code>supabase.auth.get_user()</code> not local decode.</p>
+    </div>
+  </div>
+
+  <div class="sub-title">Backend Architecture Patterns</div>
+  <table>
+    <thead><tr><th>Pattern</th><th>Implementation</th></tr></thead>
+    <tbody>
+      <tr><td>Auth dependency</td><td><code>get_current_user</code> — verifies token via Supabase, 120s in-memory cache (28× speedup)</td></tr>
+      <tr><td>Role gate</td><td><code>require_approved_freelancer</code> + inline <code>role != "client"</code> checks inside handlers</td></tr>
+      <tr><td>Ownership</td><td>Server-side filter: <code>WHERE client_id = user.user_id</code>, never trusted from request body</td></tr>
+      <tr><td>Atomic DB ops</td><td>PostgreSQL RPC <code>accept_proposal()</code> — FOR UPDATE lock + 3 writes in one transaction</td></tr>
+      <tr><td>Parallel queries</td><td><code>asyncio.gather + ThreadPoolExecutor</code> for profile loads (3–4 Supabase calls in parallel)</td></tr>
+      <tr><td>Router organization</td><td>19 routers, each in <code>app/routers/*.py</code>, mounted via <code>app.include_router()</code></td></tr>
+      <tr><td>CORS</td><td>Configured for <code>http://localhost:5173</code> in dev; env-configurable for production</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ 4. DATABASE ══════════════ -->
+  <div class="section-title">4. Database & Infrastructure</div>
+
+  <div class="card-grid">
+    <div class="tech-card">
+      <div class="tech-card-icon ic-blue">🐘</div>
+      <h3>PostgreSQL 15</h3><span class="ver">via Supabase</span>
+      <p>Managed relational database. 21 tables, UUID PKs, FK constraints, CHECK constraints.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-purple">⚡</div>
+      <h3>Supabase</h3><span class="ver">Cloud (Tokyo)</span>
+      <p>BaaS providing PostgreSQL, Auth, Storage, Realtime, REST (PostgREST), Edge Functions.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-green">🔒</div>
+      <h3>Row Level Security</h3><span class="ver">PostgreSQL</span>
+      <p>RLS policies on all 21 tables enforce ownership at the database layer.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-orange">📦</div>
+      <h3>Supabase Storage</h3><span class="ver">S3-compatible</span>
+      <p>3 buckets: avatars (public), portfolio (public), deliverables (private, signed URLs).</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-teal">📡</div>
+      <h3>Supabase Realtime</h3><span class="ver">WebSocket</span>
+      <p>Live message delivery for project chat; notification updates.</p>
+    </div>
+    <div class="tech-card">
+      <div class="tech-card-icon ic-blue">🔐</div>
+      <h3>Supabase Auth</h3><span class="ver">JWT / AT+JWT</span>
+      <p>Email+password, OTP, session management. COMSATS email domain enforcement on backend.</p>
+    </div>
+  </div>
+
+  <div class="sub-title">Database Tables (21)</div>
+  <table>
+    <thead><tr><th>Table</th><th>Key Relationships</th><th>Notable Constraints</th></tr></thead>
+    <tbody>
+      <tr><td><strong>profiles</strong></td><td>extends auth.users</td><td>role IN (freelancer, client, admin)</td></tr>
+      <tr><td><strong>freelancer_profiles</strong></td><td>FK → profiles</td><td>approval_status CHECK, avg_rating DECIMAL(3,2)</td></tr>
+      <tr><td><strong>skills</strong></td><td>—</td><td>UNIQUE INDEX on LOWER(name)</td></tr>
+      <tr><td><strong>freelancer_skills</strong></td><td>FK → freelancer_profiles, skills</td><td>PRIMARY KEY (freelancer_id, skill_id)</td></tr>
+      <tr><td><strong>portfolio_items</strong></td><td>FK → freelancer_profiles</td><td>technologies TEXT[]</td></tr>
+      <tr><td><strong>experience_items</strong></td><td>FK → freelancer_profiles</td><td>—</td></tr>
+      <tr><td><strong>categories</strong></td><td>—</td><td>UNIQUE(name)</td></tr>
+      <tr><td><strong>projects</strong></td><td>FK → profiles (client), categories</td><td>status CHECK, budget_min DECIMAL</td></tr>
+      <tr><td><strong>project_skills</strong></td><td>FK → projects, skills</td><td>PRIMARY KEY (project_id, skill_id)</td></tr>
+      <tr><td><strong>saved_projects</strong></td><td>FK → freelancer_profiles, projects</td><td>PRIMARY KEY (freelancer_id, project_id)</td></tr>
+      <tr><td><strong>bids</strong></td><td>FK → projects, freelancer_profiles</td><td>UNIQUE(project_id, freelancer_id), partial index: one accepted per project</td></tr>
+      <tr><td><strong>milestones</strong></td><td>FK → projects</td><td>done BOOLEAN</td></tr>
+      <tr><td><strong>submissions</strong></td><td>FK → projects, freelancer_profiles</td><td>status CHECK (pending/approved/revision_requested/rejected)</td></tr>
+      <tr><td><strong>conversations</strong></td><td>FK → projects, profiles ×2</td><td>—</td></tr>
+      <tr><td><strong>messages</strong></td><td>FK → conversations, profiles</td><td>read_at TIMESTAMPTZ</td></tr>
+      <tr><td><strong>notifications</strong></td><td>FK → profiles</td><td>read BOOLEAN</td></tr>
+      <tr><td><strong>reviews</strong></td><td>FK → projects, freelancer_profiles, profiles</td><td>UNIQUE(project_id, freelancer_id), rating CHECK (1–5)</td></tr>
+      <tr><td><strong>transactions</strong></td><td>FK → projects, profiles ×2</td><td>status CHECK (held_in_escrow/released/refunded)</td></tr>
+      <tr><td><strong>complaints</strong></td><td>FK → profiles, projects</td><td>status CHECK</td></tr>
+      <tr><td><strong>disputes</strong></td><td>FK → projects, profiles</td><td>status CHECK</td></tr>
+      <tr><td><strong>activity_log</strong></td><td>FK → projects, profiles</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ 5. SYSTEM ARCHITECTURE ══════════════ -->
+  <div class="section-title">5. System Architecture Diagram</div>
+
+  <div class="arch-wrap">
+    <div class="arch">
+
+      <!-- Browser -->
+      <div class="arch-row">
+        <div class="arch-box ab-browser">🌐 Browser<br/><small>localhost:5173</small></div>
+      </div>
+      <div class="arch-row">
+        <div class="arch-arrow">↕<br/><small>HTTP / WS</small></div>
+      </div>
+
+      <!-- Frontend layer -->
+      <div class="arch-divider"><hr/><span>Frontend — Vite + React</span><hr/></div>
+      <div class="arch-row" style="gap:12px; flex-wrap:wrap; justify-content:center;">
+        <div class="arch-box ab-vite">⚡ Vite<br/><small>Build + HMR</small></div>
+        <div class="arch-box ab-react">⚛️ React 18<br/><small>Components + Hooks</small></div>
+        <div class="arch-box ab-router">🔀 React Router v6<br/><small>Protected Routes</small></div>
+        <div class="arch-box ab-supabase-fe">🟢 Supabase JS<br/><small>Auth + Realtime</small></div>
+      </div>
+      <div class="arch-row" style="margin-top:8px;">
+        <div class="arch-box ab-api-layer" style="min-width:300px;">
+          🌐 api.js — Custom fetch wrapper (20s GET cache · 30s timeout · PATCH support)
+        </div>
+      </div>
+
+      <!-- Middle arrows -->
+      <div class="arch-row" style="gap:40px; margin:4px 0;">
+        <div class="arch-arrow">↓<br/><small>REST / JSON</small></div>
+        <div class="arch-arrow">↔<br/><small>WebSocket</small></div>
+      </div>
+
+      <!-- Backend layer -->
+      <div class="arch-divider"><hr/><span>Backend — FastAPI + Python 3.11</span><hr/></div>
+      <div class="arch-row" style="gap:12px; flex-wrap:wrap; justify-content:center;">
+        <div class="arch-box ab-fastapi">🚀 FastAPI<br/><small>19 routers · port 8000</small></div>
+        <div class="arch-box ab-pydantic">✅ Pydantic v2<br/><small>Schema validation</small></div>
+        <div class="arch-box ab-supabase-be">🟢 Supabase-py<br/><small>DB queries · Storage</small></div>
+      </div>
+      <div class="arch-row" style="margin-top:8px;">
+        <div class="arch-box ab-rls" style="min-width:360px;">
+          🔑 Auth cache (120s TTL) · Role gate · Ownership filter (payer_id / client_id / freelancer_id)
+        </div>
+      </div>
+
+      <!-- Bottom arrow -->
+      <div class="arch-row">
+        <div class="arch-arrow">↕<br/><small>HTTPS / PostgREST</small></div>
+      </div>
+
+      <!-- Database layer -->
+      <div class="arch-divider"><hr/><span>Database — Supabase Cloud (Tokyo)</span><hr/></div>
+      <div class="arch-row" style="gap:12px; flex-wrap:wrap; justify-content:center;">
+        <div class="arch-box ab-postgres">🐘 PostgreSQL 15<br/><small>21 tables</small></div>
+        <div class="arch-box ab-rls">🔒 Row Level Security<br/><small>All tables</small></div>
+        <div class="arch-box ab-supabase-fe">📦 Storage<br/><small>avatars · portfolio · deliverables</small></div>
+        <div class="arch-box ab-react">📡 Realtime<br/><small>WebSocket pub/sub</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ 6. MODULE BREAKDOWN ══════════════ -->
+  <div class="section-title">6. Project Module Breakdown</div>
+
+  <div class="module-grid">
+    <div class="module-card">
+      <div class="module-header mh-fe">⚛️ Freelancer Module (16 Pages)</div>
+      <ul class="module-body">
+        <li>Dashboard (real API data)</li>
+        <li>Profile &amp; Edit Profile</li>
+        <li>Skills Management</li>
+        <li>Portfolio</li>
+        <li>Browse Projects</li>
+        <li>AI Recommendations</li>
+        <li>My Proposals</li>
+        <li>Active Projects + Workspace</li>
+        <li>Messages (Realtime)</li>
+        <li>Notifications (Realtime)</li>
+        <li>Reviews &amp; Ratings</li>
+        <li>Earnings &amp; Transactions</li>
+        <li>AI Tools</li>
+        <li>Account Settings</li>
+        <li>Help &amp; Support</li>
+      </ul>
+    </div>
+
+    <div class="module-card">
+      <div class="module-header mh-fe" style="background:#1769E8;">🏢 Client Module (13 Pages)</div>
+      <ul class="module-body">
+        <li>Client Dashboard</li>
+        <li>Post a Project (4-step wizard)</li>
+        <li>My Projects</li>
+        <li>Proposals Received</li>
+        <li>Find Freelancers</li>
+        <li>Hired Freelancers</li>
+        <li>Project Workspace (Tabs)</li>
+        <li>Project Messaging (Realtime)</li>
+        <li>Payments &amp; Transactions</li>
+        <li>Reviews &amp; Ratings</li>
+        <li>Messages</li>
+        <li>Notifications</li>
+        <li>Account &amp; Help pages</li>
+      </ul>
+    </div>
+
+    <div class="module-card">
+      <div class="module-header mh-be">🚀 Backend Routers (19)</div>
+      <ul class="module-body">
+        <li>auth (register, login, /me)</li>
+        <li>freelancer_profile</li>
+        <li>freelancer_skills</li>
+        <li>freelancer_portfolio</li>
+        <li>projects (browse + POST)</li>
+        <li>recommendations</li>
+        <li>bids (freelancer + client)</li>
+        <li>contracts (workspace)</li>
+        <li>messages (conversations)</li>
+        <li>notifications</li>
+        <li>reviews (freelancer + client)</li>
+        <li>earnings (freelancer)</li>
+        <li>complaints</li>
+        <li>account</li>
+        <li>client_freelancers</li>
+        <li>client_hired + workspace</li>
+        <li>client_payments</li>
+      </ul>
+    </div>
+
+    <div class="module-card">
+      <div class="module-header mh-auth">🔐 Auth &amp; Security</div>
+      <ul class="module-body">
+        <li>Supabase email+password auth</li>
+        <li>COMSATS domain enforcement</li>
+        <li>JWT via supabase.auth.get_user()</li>
+        <li>120s server-side token cache</li>
+        <li>Role gate (freelancer / client)</li>
+        <li>Approval gate (freelancers)</li>
+        <li>Ownership filter (all mutations)</li>
+        <li>RLS on all 21 DB tables</li>
+        <li>UNIQUE partial index (1 accepted bid)</li>
+        <li>Atomic accept_proposal() PG func</li>
+        <li>RequireAuth React component</li>
+        <li>profileFromMeta fallback</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ══════════════ 7. PROJECT FLOW CHART ══════════════ -->
+  <div class="section-title">7. Project Lifecycle Flow</div>
+
+  <div class="callout">
+    This chart shows the journey of a project from creation through completion and review — the core workflow of the platform.
+  </div>
+
+  <div class="flow">
+
+    <div class="flow-col">
+      <div class="flow-node auth">🔑 Auth<br/>Register / Login</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">COMSATS email, role selection, onboarding</div>
+    </div>
+    <div class="flow-arrow-h">→</div>
+
+    <div class="flow-col">
+      <div class="flow-node client">📋 Post<br/>Project</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">4-step wizard, skills, budget (PKR), deadline</div>
+    </div>
+    <div class="flow-arrow-h">→</div>
+
+    <div class="flow-col">
+      <div class="flow-node proj">🔍 AI Match<br/>&amp; Browse</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">Freelancer finds via browse or AI recommendations</div>
+    </div>
+    <div class="flow-arrow-h">→</div>
+
+    <div class="flow-col">
+      <div class="flow-node">📝 Submit<br/>Proposal</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">Cover letter, bid amount, delivery days</div>
+    </div>
+    <div class="flow-arrow-h">→</div>
+
+    <div class="flow-col">
+      <div class="flow-node hire">✅ Client<br/>Accepts</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">Atomic PG function: accept bid, reject others, project → in_progress</div>
+    </div>
+    <div class="flow-arrow-h">→</div>
+
+    <div class="flow-col">
+      <div class="flow-node work">⚙️ Workspace<br/>+ Chat</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">Milestones, file submission, Realtime messaging, activity log</div>
+    </div>
+    <div class="flow-arrow-h">→</div>
+
+    <div class="flow-col">
+      <div class="flow-node msg">🔍 Client<br/>Reviews Work</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">Approve → completed, or Request Revision → in_progress</div>
+    </div>
+    <div class="flow-arrow-h">→</div>
+
+    <div class="flow-col">
+      <div class="flow-node pay">💰 Payment<br/>Recorded</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">Admin creates transaction (gateway integration pending)</div>
+    </div>
+    <div class="flow-arrow-h">→</div>
+
+    <div class="flow-col">
+      <div class="flow-node rev">⭐ Review<br/>&amp; Rating</div>
+      <div class="flow-down">↓</div>
+      <div class="flow-label">Client rates 1–5 ⭐; updates freelancer avg_rating</div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════ 8. DEPENDENCY TABLE ══════════════ -->
+  <div class="section-title">8. Full Dependency Reference</div>
+
+  <div class="sub-title">Frontend (package.json)</div>
+  <table>
+    <thead><tr><th>Package</th><th>Version</th><th>Category</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>react</td><td>18.3.1</td><td><span class="tag tag-fe">Runtime</span></td><td>Core UI library</td></tr>
+      <tr><td>react-dom</td><td>18.3.1</td><td><span class="tag tag-fe">Runtime</span></td><td>DOM rendering</td></tr>
+      <tr><td>react-router-dom</td><td>6.26.2</td><td><span class="tag tag-fe">Runtime</span></td><td>Client-side routing</td></tr>
+      <tr><td>@supabase/supabase-js</td><td>2.45.4</td><td><span class="tag tag-auth">Auth/DB</span></td><td>Supabase client — auth, realtime, storage</td></tr>
+      <tr><td>lucide-react</td><td>0.453.0</td><td><span class="tag tag-fe">UI</span></td><td>SVG icon components</td></tr>
+      <tr><td>vite</td><td>5.4.21</td><td><span class="tag tag-dev">Dev</span></td><td>Build tool and dev server</td></tr>
+      <tr><td>@vitejs/plugin-react</td><td>4.3.1</td><td><span class="tag tag-dev">Dev</span></td><td>Vite plugin for React (Babel)</td></tr>
+      <tr><td>tailwindcss</td><td>3.4.13</td><td><span class="tag tag-fe">Styling</span></td><td>Utility CSS framework</td></tr>
+      <tr><td>postcss</td><td>8.4.47</td><td><span class="tag tag-dev">Dev</span></td><td>CSS processing pipeline</td></tr>
+      <tr><td>autoprefixer</td><td>10.4.20</td><td><span class="tag tag-dev">Dev</span></td><td>CSS vendor prefixes</td></tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Backend (requirements.txt)</div>
+  <table>
+    <thead><tr><th>Package</th><th>Version</th><th>Category</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>fastapi</td><td>≥0.104.0</td><td><span class="tag tag-be">Framework</span></td><td>Async REST API framework</td></tr>
+      <tr><td>uvicorn[standard]</td><td>≥0.24.0</td><td><span class="tag tag-be">Server</span></td><td>ASGI production/dev server</td></tr>
+      <tr><td>python-multipart</td><td>≥0.0.6</td><td><span class="tag tag-be">Runtime</span></td><td>Form data &amp; file upload support</td></tr>
+      <tr><td>pydantic</td><td>≥2.0.0</td><td><span class="tag tag-be">Validation</span></td><td>Schema validation and serialization</td></tr>
+      <tr><td>pydantic-settings</td><td>≥2.0.0</td><td><span class="tag tag-be">Config</span></td><td>.env loading into typed settings</td></tr>
+      <tr><td>supabase</td><td>≥2.3.0</td><td><span class="tag tag-db">Database</span></td><td>Supabase Python client</td></tr>
+      <tr><td>httpx</td><td>≥0.25.0</td><td><span class="tag tag-be">HTTP</span></td><td>Async HTTP client (used by supabase-py)</td></tr>
+      <tr><td>email-validator</td><td>2.2.0</td><td><span class="tag tag-be">Validation</span></td><td>EmailStr validation for Pydantic</td></tr>
+      <tr><td>python-jose[cryptography]</td><td>≥3.3.0</td><td><span class="tag tag-auth">Auth</span></td><td>JWT utilities</td></tr>
+      <tr><td>PyJWT</td><td>≥2.8.0</td><td><span class="tag tag-auth">Auth</span></td><td>JWT decode helpers</td></tr>
+      <tr><td>pytest</td><td>≥7.4.0</td><td><span class="tag tag-dev">Testing</span></td><td>Test runner (225 tests)</td></tr>
+      <tr><td>pytest-asyncio</td><td>≥0.21.0</td><td><span class="tag tag-dev">Testing</span></td><td>Async test support</td></tr>
+      <tr><td>pytest-cov</td><td>≥4.1.0</td><td><span class="tag tag-dev">Testing</span></td><td>Test coverage reporting</td></tr>
+      <tr><td>black</td><td>≥23.0.0</td><td><span class="tag tag-dev">Dev</span></td><td>Python code formatter</td></tr>
+      <tr><td>ruff</td><td>≥0.1.0</td><td><span class="tag tag-dev">Dev</span></td><td>Fast Python linter</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ FOOTER ══════════════ -->
+  <div style="margin-top:36px; border-top:1px solid #e2e8f0; padding-top:14px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <p style="font-size:11px; color:#64748b; font-weight:600;">CUI Freelance Platform · Technical Report</p>
+      <p style="font-size:10px; color:#94a3b8;">COMSATS University Islamabad · Freelancer &amp; Client Module</p>
+    </div>
+    <div style="text-align:right;">
+      <p style="font-size:11px; color:#64748b;"><strong>225</strong> backend tests · <strong>0</strong> build errors</p>
+      <p style="font-size:10px; color:#94a3b8;">Backend: Python/FastAPI · Frontend: React/Vite · DB: PostgreSQL/Supabase</p>
+    </div>
+  </div>
+
+</div><!-- /page -->
+</body>
+</html>

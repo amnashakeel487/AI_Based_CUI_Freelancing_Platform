@@ -78,3 +78,48 @@ class BidResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ClientBidView(BaseModel):
+    """
+    A bid as seen by a client reviewing proposals on their project.
+    Extends BidResponse with freelancer identity fields.
+    """
+    id: str
+    project_id: str
+    project_title: Optional[str] = None
+    freelancer_id: str
+    freelancer_name: Optional[str] = None
+    cover_letter: str
+    amount: float
+    delivery_days: int
+    portfolio_item_id: Optional[str] = None
+    status: str
+    client_response: Optional[str] = None
+    created_at: str
+    updated_at: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class ClientBidListResponse(BaseModel):
+    """Paginated proposals list for a client."""
+    items: list["ClientBidView"]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
+class BidDecision(BaseModel):
+    """Request body for PATCH /bids/{id}/decision (client accept/reject)."""
+    decision: str            # "accepted" | "rejected"
+    client_response: Optional[str] = None
+
+    @field_validator("decision")
+    @classmethod
+    def valid_decision(cls, v: str) -> str:
+        if v not in ("accepted", "rejected"):
+            raise ValueError("decision must be 'accepted' or 'rejected'.")
+        return v

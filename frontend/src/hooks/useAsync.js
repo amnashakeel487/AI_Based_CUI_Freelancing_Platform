@@ -12,6 +12,7 @@
  *   the fetch resolves (via AbortController / cancelled flag).
  */
 import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { clearApiCache } from '../services/api'
 
 function reducer(state, action) {
   switch (action.type) {
@@ -60,7 +61,8 @@ export function useAsync(fetchFn, deps = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, reloadKey])
 
-  const reload = useCallback(() => setReloadKey(), [])
+  // reload always bypasses the GET cache so the user sees true server state
+  const reload = useCallback(() => { clearApiCache(); setReloadKey() }, [])
 
   return { ...state, reload }
 }

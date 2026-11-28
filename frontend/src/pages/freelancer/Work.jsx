@@ -15,6 +15,8 @@ import {
   uploadDeliverable,
 } from '../../services/contractsService'
 import { formatDate } from '../../data/mock'
+import { useAuth } from '../../context/AuthContext'
+import ProjectChat from '../../components/ProjectChat'
 
 // ─── ActiveProjects ────────────────────────────────────────────────────────────
 
@@ -66,6 +68,7 @@ export function ActiveProjects() {
 export function Workspace() {
   const { id } = useParams()
   const toast = useToast()
+  const { user } = useAuth()
   const { data: contract, loading, error, reload } = useAsync(
     () => getContractDetail(id), [id]
   )
@@ -123,9 +126,10 @@ export function Workspace() {
         onChange={setTab}
         tabs={[
           { value: 'overview',    label: 'Overview' },
-          { value: 'milestones',   label: 'Milestones' },
-          { value: 'files',        label: 'Files & deliverables' },
-          { value: 'activity',     label: 'Activity' },
+          { value: 'milestones',  label: 'Milestones' },
+          { value: 'files',       label: 'Files & deliverables' },
+          { value: 'messages',    label: 'Messages' },
+          { value: 'activity',    label: 'Activity' },
         ]}
       />
 
@@ -208,6 +212,15 @@ export function Workspace() {
               />
             )}
           </>
+        )}
+
+        {/* Messages */}
+        {tab === 'messages' && (
+          <ProjectChat
+            projectId={id}
+            myUserId={user?.id}
+            myName={user?.full_name ?? 'You'}
+          />
         )}
 
         {/* Activity */}

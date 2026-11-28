@@ -7,6 +7,7 @@ class ComplaintCreate(BaseModel):
     subject: str
     description: str
     project_id: Optional[str] = None
+    category: Optional[str] = None   # encoded as [Category] prefix by client endpoint
 
     @field_validator("subject")
     @classmethod

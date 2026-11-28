@@ -40,3 +40,23 @@ class SendMessageRequest(BaseModel):
         if not v:
             raise ValueError("Message cannot be empty.")
         return v
+
+
+class DirectConversationRequest(BaseModel):
+    """
+    Request body for POST /messages/conversations/direct.
+
+    other_user_id must be:
+      - A valid UUID belonging to a user in the profiles table.
+      - Different from the authenticated caller's user_id.
+      - A user with role 'client' or 'freelancer'.
+    """
+    other_user_id: str
+
+    @field_validator("other_user_id")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("other_user_id is required.")
+        return v

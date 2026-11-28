@@ -56,6 +56,13 @@ async def get_current_user_profile(
         if freelancer_response.data:
             profile_data.update(freelancer_response.data)
 
+    elif user.role == "client":
+        # Clients have no separate profile table. They are considered onboarded
+        # once they have a profiles row (created by register-complete).
+        # approval is not required for clients.
+        profile_data.setdefault("onboarding_complete", True)
+        profile_data.setdefault("approval_status", "approved")
+
     return UserProfile(**profile_data)
 
 
@@ -123,6 +130,12 @@ async def complete_registration(
             "email": user.email,
             "phone": request.phone,
         }).execute()
+    else:
+        # Profile exists — update name/phone in case they changed during onboarding
+        supabase.table("profiles").update({
+            "full_name": request.full_name,
+            "phone": request.phone,
+        }).eq("id", user.user_id).execute()
 
     # For freelancers, also create freelancer_profiles row
     if request.role == "freelancer":

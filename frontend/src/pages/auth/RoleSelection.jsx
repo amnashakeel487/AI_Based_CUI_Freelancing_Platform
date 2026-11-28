@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { Briefcase, CheckCircle2, Code2 } from 'lucide-react'
 import { Button, cn } from '../../components/ui'
 
@@ -22,7 +22,7 @@ const roles = [
     icon: Briefcase,
     title: "I'm a Client",
     cta: 'Continue as Client',
-    to: '/register/client',
+    to: '/client/auth',
     desc: 'Publish your project requirements, discover suitable freelancers, hire talent, and manage project progress.',
     items: [
       'Post project requirements',
@@ -112,9 +112,9 @@ export default function RoleSelection() {
 
       <p className="mt-8 text-center text-sm text-muted">
         Already have an account?{' '}
-        <a href="/login" className="font-semibold text-brand hover:underline">
+        <Link to="/login" className="font-semibold text-brand hover:underline">
           Log in
-        </a>
+        </Link>
       </p>
     </div>
   )

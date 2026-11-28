@@ -118,3 +118,51 @@ class SignedDeliverableUrlResponse(BaseModel):
     upload_url: str
     path: str
     expires_in: int = 3600
+
+
+class SubmissionReviewRequest(BaseModel):
+    """Client reviews a freelancer's submission."""
+    decision: str            # "approved" | "revision_requested"
+    notes: Optional[str] = None
+
+    @field_validator("decision")
+    @classmethod
+    def valid_decision(cls, v: str) -> str:
+        if v not in ("approved", "revision_requested"):
+            raise ValueError("decision must be 'approved' or 'revision_requested'.")
+        return v
+
+
+class ClientWorkspace(BaseModel):
+    """Full workspace data returned to the authenticated client."""
+    # Project
+    project_id: str
+    title: str
+    description: Optional[str] = None
+    status: str
+    deadline: Optional[str] = None
+    category: Optional[str] = None
+    budget: Optional[float] = None
+    budget_min: Optional[float] = None
+    # Skills
+    skills: List[str] = []
+    # Hired freelancer (public fields only)
+    freelancer_id: str
+    freelancer_name: str
+    freelancer_headline: Optional[str] = None
+    freelancer_avatar_url: Optional[str] = None
+    # Bid
+    bid_id: str
+    agreed_amount: float
+    delivery_days: int
+    # Progress
+    milestones_done: int = 0
+    milestones_total: int = 0
+    progress: int = 0        # % milestones done
+    # Details
+    milestones: List[MilestoneItem] = []
+    submissions: List[SubmissionItem] = []
+    activity: List[ActivityItem] = []
+
+    class Config:
+        from_attributes = True

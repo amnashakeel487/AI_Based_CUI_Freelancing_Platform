@@ -1,0 +1,217 @@
+"""
+Tests for Client Settings endpoints.
+
+GET /api/v1/account/client/profile
+PUT /api/v1/account/client/profile
+
+Security rules:
+  - Only authenticated clients may call these endpoints.
+  - Freelancers receive 403.
+  - Profile is filtered by id = user.user_id — no frontend-supplied user ID.
+  - Role, email, and approval_status cannot be changed.
+  - Existing freelancer account settings remain unaffected.
+"""
+import pytest
+from fastapi.testclient import TestClient
+from unittest.mock import MagicMock
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Schema validation — ClientProfileUpdate
+# ══════════════════════════════════════════════════════════════════════════════
+
+@pytest.mark.unit
+def test_client_profile_update_all_optional():
+    from app.schemas.account import ClientProfileUpdate
+    obj = ClientProfileUpdate()
+    assert obj.full_name is None
+    assert obj.phone is None
+
+
+@pytest.mark.unit
+def test_client_profile_update_accepts_valid_fields():
+    from app.schemas.account import ClientProfileUpdate
+    obj = ClientProfileUpdate(full_name="Amina Shakeel", city="Lahore")
+    assert obj.full_name == "Amina Shakeel"
+    assert obj.city == "Lahore"
+
+
+@pytest.mark.unit
+def test_client_profile_response_no_sensitive_fields():
+    from app.schemas.account import ClientProfileResponse
+    fields = set(ClientProfileResponse.model_fields.keys())
+    sensitive = {"password", "approval_status", "rejection_reason",
+                 "is_premium", "onboarding_complete"}
+    leaked = fields & sensitive
+    assert not leaked, f"ClientProfileResponse exposes: {leaked}"
+
+
+@pytest.mark.unit
+def test_client_profile_response_no_role_change_field():
+    """The response schema must not have fields that could allow role escalation."""
+    from app.schemas.account import ClientProfileResponse
+    fields = set(ClientProfileResponse.model_fields.keys())
+    # role is returned (read-only display) but must not be in the update schema
+    from app.schemas.account import ClientProfileUpdate
+    update_fields = set(ClientProfileUpdate.model_fields.keys())
+    assert "role" not in update_fields, "ClientProfileUpdate must not allow role changes"
+    assert "email" not in update_fields, "ClientProfileUpdate must not allow email changes"
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Auth gate — unauthenticated
+# ══════════════════════════════════════════════════════════════════════════════
+
+@pytest.mark.unit
+def test_get_client_profile_requires_auth(client: TestClient):
+    resp = client.get("/api/v1/account/client/profile")
+    assert resp.status_code in (401, 403)
+
+
+@pytest.mark.unit
+def test_put_client_profile_requires_auth(client: TestClient):
+    resp = client.put("/api/v1/account/client/profile",
+                      json={"full_name": "Test User"})
+    assert resp.status_code in (401, 403)
+
+
+@pytest.mark.unit
+def test_client_settings_reject_invalid_token(client: TestClient):
+    headers = {"Authorization": "Bearer bad-token"}
+    # GET
+    resp = client.get("/api/v1/account/client/profile", headers=headers)
+    assert resp.status_code == 401, "GET should return 401 with bad token"
+    # PUT
+    resp = client.put("/api/v1/account/client/profile", headers=headers,
+                      json={"full_name": "X"})
+    assert resp.status_code == 401, "PUT should return 401 with bad token"
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Role gate — only clients
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _client_user(uid="client-01"):
+    from app.deps import CurrentUser
+    return CurrentUser(user_id=uid, email="c@test.com", role="client",
+                       approval_status="approved", onboarding_complete=True)
+
+
+def _freelancer_user():
+    from app.deps import CurrentUser
+    return CurrentUser(user_id="fl-01", email="fl@test.com", role="freelancer",
+                       approval_status="approved", onboarding_complete=True)
+
+
+@pytest.mark.unit
+def test_freelancer_blocked_from_get_client_profile():
+    from app.routers.account import get_client_profile
+    from fastapi import HTTPException
+    import asyncio
+
+    user = _freelancer_user()
+    mock_sb = MagicMock()
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(get_client_profile(user=user, supabase=mock_sb))
+    assert exc.value.status_code == 403
+    mock_sb.table.assert_not_called()
+
+
+@pytest.mark.unit
+def test_freelancer_blocked_from_put_client_profile():
+    from app.routers.account import update_client_profile
+    from app.schemas.account import ClientProfileUpdate
+    from fastapi import HTTPException
+    import asyncio
+
+    user = _freelancer_user()
+    body = ClientProfileUpdate(full_name="Ali Hassan")
+    mock_sb = MagicMock()
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(update_client_profile(body=body, user=user, supabase=mock_sb))
+    assert exc.value.status_code == 403
+    mock_sb.table.assert_not_called()
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Ownership — user_id filter
+# ══════════════════════════════════════════════════════════════════════════════
+
+@pytest.mark.unit
+def test_update_filters_by_user_id():
+    """
+    PUT /account/client/profile must update WHERE id = user.user_id.
+    A client cannot modify another user's profile by changing an ID.
+    """
+    from app.routers.account import update_client_profile
+    from app.schemas.account import ClientProfileUpdate
+    import asyncio
+
+    user = _client_user("client-99")
+    body = ClientProfileUpdate(full_name="Amina Shakeel")
+    mock_sb = MagicMock()
+
+    # Simulate the update call chain
+    update_resp = MagicMock()
+    update_resp.data = []
+    mock_sb.table.return_value.update.return_value.eq.return_value.execute.return_value = update_resp
+
+    # get_client_profile is called after update — mock it too
+    profile_resp = MagicMock()
+    profile_resp.data = {
+        "id": "client-99", "email": "c@test.com", "role": "client",
+        "full_name": "Amina Shakeel", "phone": None, "city": None,
+        "headline": None, "bio": None,
+    }
+    mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = profile_resp
+
+    asyncio.run(update_client_profile(body=body, user=user, supabase=mock_sb))
+
+    # Verify the UPDATE used the authenticated user's ID, not a frontend-supplied one
+    eq_calls = [str(c) for c in mock_sb.table.return_value.update.return_value.eq.call_args_list]
+    assert any("client-99" in c for c in eq_calls), "user_id filter not applied to profile update"
+
+
+@pytest.mark.unit
+def test_update_rejects_empty_body():
+    """PUT with no updatable fields should return 422."""
+    from app.routers.account import update_client_profile
+    from app.schemas.account import ClientProfileUpdate
+    from fastapi import HTTPException
+    import asyncio
+
+    user = _client_user()
+    body = ClientProfileUpdate()   # all fields None
+    mock_sb = MagicMock()
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(update_client_profile(body=body, user=user, supabase=mock_sb))
+    assert exc.value.status_code == 422
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Endpoints registered
+# ══════════════════════════════════════════════════════════════════════════════
+
+@pytest.mark.unit
+def test_get_client_profile_registered(client: TestClient):
+    resp = client.get("/api/v1/account/client/profile")
+    assert resp.status_code != 404
+
+
+@pytest.mark.unit
+def test_put_client_profile_registered(client: TestClient):
+    resp = client.put("/api/v1/account/client/profile", json={"full_name": "Test"})
+    assert resp.status_code != 404
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Regression — existing freelancer account endpoint still works
+# ══════════════════════════════════════════════════════════════════════════════
+
+@pytest.mark.unit
+def test_freelancer_account_settings_still_requires_auth(client: TestClient):
+    resp = client.put("/api/v1/account/settings", json={"visibility": "public"})
+    assert resp.status_code in (401, 403)

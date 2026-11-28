@@ -75,3 +75,23 @@ export async function uploadDeliverable(projectId, file) {
 
   return path
 }
+
+// ── Client workspace ──────────────────────────────────────────────────────────
+
+/**
+ * Get full project workspace (client or accepted freelancer).
+ * @param {string} projectId
+ */
+export async function getClientWorkspace(projectId) {
+  return get(`/client/hired-freelancers/${projectId}/workspace`)
+}
+
+/**
+ * Client reviews a freelancer submission.
+ * @param {string} projectId
+ * @param {string} submissionId
+ * @param {{ decision: 'approved'|'revision_requested', notes?: string }} data
+ */
+export async function reviewSubmission(projectId, submissionId, data) {
+  return post(`/client/hired-freelancers/${projectId}/submissions/${submissionId}/review`, data)
+}

@@ -23,6 +23,25 @@ async function fetchProfile(accessToken) {
   }
 }
 
+/**
+ * Build a minimal profile from Supabase user_metadata when the backend
+ * is unavailable. This keeps RequireAuth routing working.
+ */
+function profileFromMeta(supabaseUser) {
+  if (!supabaseUser) return null
+  const m = supabaseUser.user_metadata || {}
+  return {
+    id:                  supabaseUser.id,
+    email:               supabaseUser.email,
+    role:                m.role || 'freelancer',
+    full_name:           m.full_name || supabaseUser.email,
+    approval_status:     'approved',      // safe default — backend enforces real checks
+    onboarding_complete: true,            // safe default — prevents onboarding loop
+    profile_completion:  0,
+    avg_rating:          null,
+  }
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession]   = useState(null)
   const [user,    setUser]      = useState(null)
@@ -34,7 +53,8 @@ export function AuthProvider({ children }) {
       setSession(session)
       if (session?.access_token) {
         const profile = await fetchProfile(session.access_token)
-        setUser(profile)
+        // Fall back to Supabase metadata so navigation never gets stuck
+        setUser(profile ?? profileFromMeta(session.user))
       }
       setLoading(false)   // ALWAYS release, even if profile is null
     })
@@ -44,7 +64,7 @@ export function AuthProvider({ children }) {
         setSession(session)
         if (session?.access_token) {
           const profile = await fetchProfile(session.access_token)
-          setUser(profile)
+          setUser(profile ?? profileFromMeta(session.user))
         } else {
           setUser(null)
         }
@@ -65,7 +85,7 @@ export function AuthProvider({ children }) {
     const { data: { session } } = await supabase.auth.getSession()
     if (session?.access_token) {
       const profile = await fetchProfile(session.access_token)
-      setUser(profile)
+      setUser(profile ?? profileFromMeta(session.user))
     }
   }, [])
 

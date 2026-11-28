@@ -1,5 +1,7 @@
 """Authentication and authorization dependencies."""
+import hashlib
 import logging
+import time
 from typing import Optional
 
 from fastapi import Depends, HTTPException, status
@@ -10,6 +12,27 @@ from app.db import get_supabase
 
 logger = logging.getLogger(__name__)
 security = HTTPBearer()
+
+# ── Auth cache ─────────────────────────────────────────────────────────────────
+# Verifying a token + loading the profile costs 3 sequential Supabase (Tokyo)
+# round-trips (~1.1s from Pakistan). With 5+ API calls per page that made
+# every navigation take 15-30s. Cache the resolved CurrentUser per token for
+# a short TTL so repeated requests within a session are instant.
+_USER_CACHE_TTL = 120  # seconds
+_user_cache: dict = {}  # token-hash -> (expires_at, CurrentUser)
+
+
+def _cache_key(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def invalidate_user_cache(user_id: str = None):
+    """Drop cached auth entries (all, or those for a given user_id)."""
+    if user_id is None:
+        _user_cache.clear()
+        return
+    for k in [k for k, (_, u) in _user_cache.items() if u.user_id == user_id]:
+        _user_cache.pop(k, None)
 
 
 class CurrentUser:
@@ -43,6 +66,14 @@ async def get_current_user(
 ) -> CurrentUser:
     token = credentials.credentials
 
+    # ── Cache hit: skip the 3 sequential Supabase round-trips entirely ──
+    key = _cache_key(token)
+    hit = _user_cache.get(key)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    if hit is not None:
+        _user_cache.pop(key, None)  # expired
+
     # Use Supabase to verify the token — avoids all JWT library issues
     try:
         auth_resp = supabase.auth.get_user(token)
@@ -52,24 +83,69 @@ async def get_current_user(
         email   = auth_resp.user.email or ""
     except Exception as e:
         logger.error("Token verification failed: %s", e)
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication token")
 
     # Load profile
     try:
-        p = supabase.table("profiles").select("id,email,role").eq("id", user_id).maybe_single().execute()
-        if not p.data:
-            raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Profile not found. Please complete registration.")
+        p_resp = supabase.table("profiles").select("id,email,role").eq("id", user_id).execute()
+        p_data = p_resp.data if p_resp and p_resp.data else []
 
-        role = p.data.get("role")
+        # Auto-create profile if missing (handles incomplete registration)
+        if not p_data:
+            # Get user metadata from auth
+            meta = {}
+            try:
+                auth_user = supabase.auth.admin.get_user_by_id(user_id)
+                meta = auth_user.user.user_metadata or {}
+            except Exception:
+                pass
+            
+            role = meta.get("role", "freelancer")
+            full_name = meta.get("full_name", email)
+            
+            # Create profile row
+            supabase.table("profiles").insert({
+                "id": user_id,
+                "role": role,
+                "full_name": full_name,
+                "email": email,
+            }).execute()
+            
+            # Create freelancer_profiles row if freelancer
+            if role == "freelancer":
+                supabase.table("freelancer_profiles").insert({
+                    "user_id": user_id,
+                    "approval_status": "pending",
+                    "onboarding_complete": False,
+                }).execute()
+            
+            p_data = [{"id": user_id, "email": email, "role": role}]
+            logger.info("Auto-created profile for user %s with role %s", user_id, role)
+
+        profile = p_data[0]
+        role = profile.get("role")
         approval_status = onboarding_complete = None
 
         if role == "freelancer":
-            fp = supabase.table("freelancer_profiles").select("approval_status,onboarding_complete").eq("user_id", user_id).maybe_single().execute()
-            if fp.data:
-                approval_status     = fp.data.get("approval_status")
-                onboarding_complete = fp.data.get("onboarding_complete")
+            fp_resp = supabase.table("freelancer_profiles").select("approval_status,onboarding_complete").eq("user_id", user_id).execute()
+            fp_data = fp_resp.data if fp_resp and fp_resp.data else []
+            if fp_data:
+                approval_status     = fp_data[0].get("approval_status")
+                onboarding_complete = fp_data[0].get("onboarding_complete")
+        elif role == "client":
+            # Clients don't require admin approval or a separate onboarding gate.
+            approval_status     = "approved"
+            onboarding_complete = True
 
-        return CurrentUser(user_id=user_id, email=email or p.data.get("email",""), role=role, approval_status=approval_status, onboarding_complete=onboarding_complete)
+        user = CurrentUser(
+            user_id=user_id,
+            email=email or profile.get("email", ""),
+            role=role,
+            approval_status=approval_status,
+            onboarding_complete=onboarding_complete,
+        )
+        _user_cache[key] = (time.time() + _USER_CACHE_TTL, user)
+        return user
 
     except HTTPException:
         raise

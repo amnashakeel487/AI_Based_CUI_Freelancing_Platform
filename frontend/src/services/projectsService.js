@@ -1,11 +1,12 @@
 /**
- * Projects service — browse, detail, save/unsave, categories.
+ * Projects service — browse, detail, save/unsave, categories, client project management.
  */
-import { get, post, del } from './api'
+import { get, post, patch, del } from './api'
+
+// ── Shared / Freelancer ───────────────────────────────────────────────────────
 
 /**
- * Fetch open projects with server-side filtering and pagination.
- * @param {object} params  Filter/sort/page params
+ * Fetch open projects with server-side filtering and pagination (freelancer browse).
  */
 export async function getProjects(params = {}) {
   const qs = new URLSearchParams()
@@ -22,25 +23,17 @@ export async function getProjects(params = {}) {
   return get(`/projects/${query ? `?${query}` : ''}`)
 }
 
-/**
- * Fetch a single project by ID.
- * @param {string} id
- */
+/** Fetch a single project by ID. */
 export async function getProject(id) {
   return get(`/projects/${id}`)
 }
 
-/**
- * Fetch all project categories.
- */
+/** Fetch all project categories. */
 export async function getCategories() {
   return get('/projects/categories')
 }
 
-/**
- * Fetch AI-ranked project recommendations for the current freelancer.
- * @param {{ category?: string, sort?: string }} params
- */
+/** Fetch AI-ranked project recommendations for the current freelancer. */
 export async function getRecommendations(params = {}) {
   const qs = new URLSearchParams()
   if (params.category) qs.set('category', params.category)
@@ -49,18 +42,51 @@ export async function getRecommendations(params = {}) {
   return get(`/recommendations/projects${query ? `?${query}` : ''}`)
 }
 
-/**
- * Bookmark a project.
- * @param {string} projectId
- */
+/** Bookmark a project (freelancer). */
 export async function saveProject(projectId) {
   return post(`/projects/${projectId}/save`, {})
 }
 
-/**
- * Remove a bookmark.
- * @param {string} projectId
- */
+/** Remove a bookmark (freelancer). */
 export async function unsaveProject(projectId) {
   return del(`/projects/${projectId}/save`)
+}
+
+// ── Client ────────────────────────────────────────────────────────────────────
+
+/**
+ * Create a new project (client only).
+ * @param {{ title, description, category, skills, requirements, experience_level,
+ *            project_type, budget_min, budget_max, deadline }} data
+ * @returns {{ id: string }}
+ */
+export async function createProject(data) {
+  return post('/projects/', data)
+}
+
+/**
+ * Fetch all projects posted by the authenticated client.
+ * Ownership is enforced server-side — no client_id is sent in the request.
+ * @param {{ q?, status?, category?, sort?, page?, page_size? }} params
+ * @returns {{ items, total, page, page_size, pages }}
+ */
+export async function getMyClientProjects(params = {}) {
+  const qs = new URLSearchParams()
+  if (params.q)         qs.set('q',        params.q)
+  if (params.status)    qs.set('status',   params.status)
+  if (params.category)  qs.set('category', params.category)
+  if (params.sort)      qs.set('sort',     params.sort)
+  if (params.page)      qs.set('page',     params.page)
+  if (params.page_size) qs.set('page_size', params.page_size)
+  const query = qs.toString()
+  return get(`/projects/mine${query ? `?${query}` : ''}`)
+}
+
+/**
+ * Cancel a client's own open project.
+ * @param {string} projectId
+ * @returns {ProjectListItem}
+ */
+export async function cancelProject(projectId) {
+  return patch(`/projects/${projectId}/status`, { status: 'cancelled' })
 }

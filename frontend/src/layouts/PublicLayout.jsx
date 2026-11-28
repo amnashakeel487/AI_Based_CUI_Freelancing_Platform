@@ -1,43 +1,155 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
-import { Button, Logo } from '../components/ui'
+import { Button, Logo, cn } from '../components/ui'
 
-const links = [
-  { to: '/', label: 'Home' }, { to: '/#projects', label: 'Explore Projects' },
-  { to: '/#freelancers', label: 'Find Freelancers' }, { to: '/#how', label: 'How It Works' }, { to: '/#about', label: 'About' },
+/** Smooth-scroll to a section id, or back to top. */
+const scrollTo = (id) => {
+  if (id === 'top') return window.scrollTo({ top: 0, behavior: 'smooth' })
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+const sectionLinks = [
+  { id: 'projects', label: 'Explore Projects' },
+  { id: 'how',      label: 'How It Works' },
+  { id: 'features', label: 'Features' },
+  { id: 'about',    label: 'About Us' },
 ]
+
 export default function PublicLayout() {
   const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+
   return (
     <div className="min-h-screen bg-white">
-      <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Logo />
-          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
-            {links.map((l) => <a key={l.label} href={l.to} className="text-sm font-medium text-navy hover:text-brand">{l.label}</a>)}
+
+      {/* ══════════════════════════════════════════════════════
+          NAVBAR  — h-16 (4rem) sticky, accounts for hero calc
+          ══════════════════════════════════════════════════════ */}
+      <header className="sticky top-0 z-40 h-16 bg-white shadow-[0_1px_12px_rgba(16,43,82,.08)]">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
+
+          {/* Brand */}
+          <button onClick={() => scrollTo('top')} aria-label="Back to top" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-brand">
+            <Logo />
+          </button>
+
+          {/* Desktop nav links */}
+          <nav aria-label="Primary" className="hidden flex-1 items-center justify-center gap-0.5 lg:flex">
+            <button onClick={() => scrollTo('top')}
+              className="rounded-lg px-3.5 py-2 text-sm font-semibold text-navy/70 transition-all hover:bg-brand-pale hover:text-brand">
+              Home
+            </button>
+            {sectionLinks.map((l) => (
+              <button key={l.id} onClick={() => scrollTo(l.id)}
+                className="rounded-lg px-3.5 py-2 text-sm font-semibold text-navy/70 transition-all hover:bg-brand-pale hover:text-brand">
+                {l.label}
+              </button>
+            ))}
           </nav>
-          <div className="hidden items-center gap-2 lg:flex">
-            <Button variant="ghost" to="/login">Log In</Button><Button to="/role">Get Started</Button>
+
+          {/* Desktop auth */}
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            {/* divider */}
+            <span className="h-5 w-px bg-line" aria-hidden />
+            <Link to="/login"
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-navy transition-all hover:bg-brand-pale hover:text-brand">
+              Login
+            </Link>
+            <Button to="/role" size="sm" className="px-5">Get Started</Button>
           </div>
-          <button className="rounded-lg p-2 lg:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>{open ? <X /> : <Menu />}</button>
+
+          {/* Mobile hamburger */}
+          <button
+            className={cn(
+              'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors lg:hidden',
+              open ? 'border-brand bg-brand-pale text-brand' : 'border-line text-navy hover:border-brand hover:bg-brand-pale hover:text-brand'
+            )}
+            onClick={() => setOpen(!open)}
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
-        {open && (
-          <div className="space-y-1 border-t border-line px-4 py-3 lg:hidden">
-            {links.map((l) => <a key={l.label} href={l.to} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-brand-pale">{l.label}</a>)}
-            <div className="flex gap-2 pt-2"><Button variant="outline" to="/login" className="flex-1">Log In</Button><Button to="/role" className="flex-1">Get Started</Button></div>
+
+        {/* Mobile slide-down panel */}
+        <div
+          id="mobile-nav"
+          role="navigation"
+          aria-label="Mobile navigation"
+          className={cn(
+            'overflow-hidden border-t border-line bg-white transition-[max-height,opacity] duration-200 lg:hidden',
+            open ? 'max-h-[26rem] opacity-100' : 'max-h-0 opacity-0'
+          )}
+        >
+          <div className="space-y-1 px-4 py-3">
+            <button onClick={() => { close(); scrollTo('top') }}
+              className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-navy/80 hover:bg-brand-pale hover:text-brand">
+              Home
+            </button>
+            {sectionLinks.map((l) => (
+              <button key={l.id} onClick={() => { close(); scrollTo(l.id) }}
+                className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-navy/80 hover:bg-brand-pale hover:text-brand">
+                {l.label}
+              </button>
+            ))}
+            <div className="border-t border-line pt-3 pb-1 flex gap-2">
+              <Button variant="outline" to="/login" onClick={close} className="flex-1">Login</Button>
+              <Button to="/role" onClick={close} className="flex-1">Get Started</Button>
+            </div>
           </div>
-        )}
+        </div>
       </header>
+
       <Outlet />
+
+      {/* ══════════════════════════════════════════════════════
+          FOOTER
+          ══════════════════════════════════════════════════════ */}
       <footer className="bg-navy text-slate-300">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-          <div><Logo light /><p className="mt-3 text-sm">A freelancing platform for the COMSATS University Islamabad community.</p></div>
-          <div><h4 className="mb-3 font-bold text-white">Platform</h4><ul className="space-y-2 text-sm"><li><a href="/#how">How it works</a></li><li><a href="/#features">Features</a></li><li><a href="/#faq">FAQs</a></li></ul></div>
-          <div><h4 className="mb-3 font-bold text-white">Account</h4><ul className="space-y-2 text-sm"><li><Link to="/login">Log in</Link></li><li><Link to="/role">Get started</Link></li></ul></div>
-          <div><h4 className="mb-3 font-bold text-white">Contact</h4><p className="text-sm">support@your-domain.example<br />[Placeholder: contact details]</p></div>
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+            <Logo light />
+            <p className="mt-4 max-w-sm text-sm leading-relaxed">
+              An AI-powered freelancing platform for the COMSATS University Islamabad community —
+              connecting talented students with meaningful projects.
+            </p>
+          </div>
+
+          <div>
+            <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-white">Platform</h4>
+            <ul className="space-y-2 text-sm">
+              <li><button onClick={() => scrollTo('how')} className="transition-colors hover:text-white">How It Works</button></li>
+              <li><button onClick={() => scrollTo('features')} className="transition-colors hover:text-white">Features</button></li>
+              <li><button onClick={() => scrollTo('projects')} className="transition-colors hover:text-white">Explore Projects</button></li>
+              <li><button onClick={() => scrollTo('ai')} className="transition-colors hover:text-white">AI Workspace</button></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-white">For Freelancers</h4>
+            <ul className="space-y-2 text-sm">
+              <li><Link to="/register/freelancer" className="transition-colors hover:text-white">Join as a Freelancer</Link></li>
+              <li><Link to="/login" className="transition-colors hover:text-white">Login</Link></li>
+              <li><button onClick={() => scrollTo('freelancers')} className="transition-colors hover:text-white">Freelancer Benefits</button></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-white">For Clients</h4>
+            <ul className="space-y-2 text-sm">
+              <li><Link to="/register/client" className="transition-colors hover:text-white">Hire Talent</Link></li>
+              <li><Link to="/login" className="transition-colors hover:text-white">Login</Link></li>
+              <li><button onClick={() => scrollTo('clients')} className="transition-colors hover:text-white">Why Hire Here</button></li>
+            </ul>
+          </div>
         </div>
-        <p className="border-t border-white/10 py-4 text-center text-xs">© CUI Freelance · Prototype</p>
+
+        <p className="border-t border-white/10 py-4 text-center text-xs">
+          © {new Date().getFullYear()} CUI Freelance · Built for the COMSATS community
+        </p>
       </footer>
     </div>
   )

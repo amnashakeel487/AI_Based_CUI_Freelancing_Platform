@@ -108,6 +108,7 @@ CREATE TABLE IF NOT EXISTS projects (
   requirements TEXT[] DEFAULT '{}',
   category_id UUID REFERENCES categories(id),
   budget DECIMAL(10, 2) NOT NULL,
+  budget_min DECIMAL(10, 2),
   project_type TEXT NOT NULL CHECK (project_type IN ('Fixed price', 'Hourly')),
   deadline DATE,
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'submitted', 'completed', 'cancelled')),
@@ -649,3 +650,171 @@ WHERE NOT EXISTS (SELECT 1 FROM skills s WHERE LOWER(s.name) = LOWER(v.name));
 
 -- Done!
 SELECT 'Setup complete. Tables: ' || COUNT(*)::text || ' created.' FROM information_schema.tables WHERE table_schema = 'public';
+
+-- ============================================================================
+-- 8. ATOMIC PROPOSAL ACCEPTANCE
+-- ============================================================================
+
+-- Partial unique index — at most one accepted bid per project.
+-- If existing data already has duplicates this DO block raises an error
+-- and the whole run_once re-run is aborted, preventing silent corruption.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE tablename = 'bids'
+      AND indexname  = 'bids_one_accepted_per_project_idx'
+  ) THEN
+    IF (
+      SELECT count(*) FROM (
+        SELECT project_id FROM bids WHERE status = 'accepted'
+        GROUP BY project_id HAVING count(*) > 1
+      ) AS dupes
+    ) > 0 THEN
+      RAISE EXCEPTION
+        'Duplicate accepted bids found. Resolve before re-running.';
+    END IF;
+    CREATE UNIQUE INDEX bids_one_accepted_per_project_idx
+      ON bids (project_id) WHERE status = 'accepted';
+  END IF;
+END $$;
+
+-- Atomic function called via supabase.rpc('accept_proposal', {...}).
+-- Wraps accept + auto-reject + project-status in one transaction with a row lock.
+CREATE OR REPLACE FUNCTION accept_proposal(
+  p_bid_id    UUID,
+  p_client_id UUID,
+  p_response  TEXT DEFAULT NULL
+)
+RETURNS SETOF bids
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_project_id  UUID;
+  v_project_cid UUID;
+  v_bid_status  TEXT;
+  v_accepted_id UUID;
+BEGIN
+  SELECT project_id, status INTO v_project_id, v_bid_status
+  FROM bids WHERE id = p_bid_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'BID_NOT_FOUND: Bid % does not exist.', p_bid_id;
+  END IF;
+
+  SELECT id, client_id INTO v_project_id, v_project_cid
+  FROM projects WHERE id = v_project_id FOR UPDATE;
+
+  IF v_project_cid IS DISTINCT FROM p_client_id THEN
+    RAISE EXCEPTION 'NOT_OWNER: You do not own this project.';
+  END IF;
+
+  SELECT status INTO v_bid_status
+  FROM bids WHERE id = p_bid_id AND project_id = v_project_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'BID_NOT_FOUND: Bid does not belong to this project.';
+  END IF;
+
+  SELECT id INTO v_accepted_id
+  FROM bids WHERE project_id = v_project_id AND status = 'accepted' AND id <> p_bid_id;
+  IF FOUND THEN
+    RAISE EXCEPTION 'ALREADY_ACCEPTED: A proposal for this project has already been accepted (bid %).', v_accepted_id;
+  END IF;
+
+  IF v_bid_status <> 'pending' THEN
+    RAISE EXCEPTION 'BID_NOT_PENDING: Cannot accept a bid with status ''%''.', v_bid_status;
+  END IF;
+
+  UPDATE bids SET status = 'accepted', client_response = p_response, updated_at = NOW()
+  WHERE id = p_bid_id;
+
+  UPDATE bids SET status = 'rejected', client_response = 'Another proposal was selected.', updated_at = NOW()
+  WHERE project_id = v_project_id AND id <> p_bid_id AND status = 'pending';
+
+  UPDATE projects SET status = 'in_progress', updated_at = NOW()
+  WHERE id = v_project_id;
+
+  RETURN QUERY SELECT * FROM bids WHERE id = p_bid_id;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION accept_proposal(UUID, UUID, TEXT) TO service_role;
+
+-- ============================================================================
+-- 9. CONVERSATION DUPLICATE PREVENTION
+--    (same SQL as supabase/migrations/20261024000005_conversation_unique_indexes.sql)
+-- ============================================================================
+
+-- ── Index 1: One conversation per project ────────────────────────────────────
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE  tablename = 'conversations'
+      AND  indexname = 'conversations_project_idx'
+  ) THEN
+    IF (
+      SELECT count(*) FROM (
+        SELECT project_id
+        FROM   conversations
+        WHERE  project_id IS NOT NULL
+        GROUP  BY project_id
+        HAVING count(*) > 1
+      ) AS dupes
+    ) > 0 THEN
+      RAISE EXCEPTION
+        'conversations_project_idx cannot be created: duplicate project '
+        'conversations exist.  Identify with: '
+        'SELECT project_id, count(*), array_agg(id) FROM conversations '
+        'WHERE project_id IS NOT NULL GROUP BY project_id HAVING count(*) > 1;';
+    END IF;
+
+    CREATE UNIQUE INDEX conversations_project_idx
+      ON conversations (project_id)
+      WHERE project_id IS NOT NULL;
+
+    RAISE NOTICE 'Created index conversations_project_idx.';
+  ELSE
+    RAISE NOTICE 'Index conversations_project_idx already exists — skipped.';
+  END IF;
+END $$;
+
+
+-- ── Index 2: One direct conversation per unordered participant pair ───────────
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE  tablename = 'conversations'
+      AND  indexname = 'conversations_direct_pair_idx'
+  ) THEN
+    IF (
+      SELECT count(*) FROM (
+        SELECT
+          LEAST(client_id::text, freelancer_id::text)    AS a,
+          GREATEST(client_id::text, freelancer_id::text) AS b
+        FROM   conversations
+        WHERE  project_id IS NULL
+        GROUP  BY a, b
+        HAVING count(*) > 1
+      ) AS dupes
+    ) > 0 THEN
+      RAISE EXCEPTION
+        'conversations_direct_pair_idx cannot be created: duplicate direct '
+        'conversations exist for the same participant pair.';
+    END IF;
+
+    CREATE UNIQUE INDEX conversations_direct_pair_idx
+      ON conversations (
+          LEAST(client_id::text, freelancer_id::text),
+          GREATEST(client_id::text, freelancer_id::text)
+      )
+      WHERE project_id IS NULL;
+
+    RAISE NOTICE 'Created index conversations_direct_pair_idx.';
+  ELSE
+    RAISE NOTICE 'Index conversations_direct_pair_idx already exists — skipped.';
+  END IF;
+END $$;

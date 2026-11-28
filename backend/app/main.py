@@ -11,6 +11,8 @@ from app.routers import (
     auth, freelancer_profile, freelancer_skills, freelancer_portfolio,
     projects, recommendations, bids, contracts,
     messages, notifications, reviews, earnings, complaints, account,
+    client_freelancers, client_hired, client_payments, client_ai_tools,
+    user_discovery,
 )
 
 # Configure logging
@@ -103,6 +105,11 @@ app.include_router(reviews.router, prefix="/api/v1")
 app.include_router(earnings.router, prefix="/api/v1")
 app.include_router(complaints.router, prefix="/api/v1")
 app.include_router(account.router, prefix="/api/v1")
+app.include_router(client_freelancers.router, prefix="/api/v1")
+app.include_router(client_hired.router, prefix="/api/v1")
+app.include_router(client_payments.router, prefix="/api/v1")
+app.include_router(client_ai_tools.router, prefix="/api/v1")
+app.include_router(user_discovery.router, prefix="/api/v1")
 
 
 # Global exception handler

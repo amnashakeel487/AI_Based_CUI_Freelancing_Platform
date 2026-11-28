@@ -23,3 +23,23 @@ export async function sendMessage(conversationId, body) {
 export async function markConversationRead(conversationId) {
   return post(`/messages/conversations/${conversationId}/read`, {})
 }
+
+/**
+ * Get the conversation for a project (creates it if it doesn't exist).
+ * Both the project-owning client and the accepted freelancer may call this.
+ * @param {string} projectId
+ * @returns {ConversationItem}
+ */
+export async function getOrCreateProjectConversation(projectId) {
+  return post(`/messages/conversations/for-project/${projectId}`, {})
+}
+
+/**
+ * Get or create a direct (non-project) conversation with another user.
+ * Works for all role combinations: Client↔Freelancer, Client↔Client, FL↔FL.
+ * @param {string} otherUserId  UUID of the other participant
+ * @returns {ConversationItem}
+ */
+export async function createDirectConversation(otherUserId) {
+  return post('/messages/conversations/direct', { other_user_id: otherUserId })
+}

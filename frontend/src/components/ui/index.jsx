@@ -11,6 +11,7 @@ const variants = {
   outline: 'bg-white text-navy border border-line hover:bg-brand-pale',
   ghost: 'text-navy hover:bg-brand-pale',
   danger: 'bg-bad text-white hover:bg-red-600',
+  'outline-white': 'bg-transparent text-white border border-white/40 hover:bg-white/10',
 }
 const sizes = { sm: 'h-8 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 px-6 text-base' }
 
