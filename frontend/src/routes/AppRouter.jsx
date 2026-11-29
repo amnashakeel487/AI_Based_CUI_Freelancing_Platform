@@ -47,6 +47,7 @@ import { Earnings, Transactions } from '../pages/freelancer/Money'
 import Settings from '../pages/freelancer/Settings'
 import Help from '../pages/freelancer/Help'
 import AITools from '../pages/freelancer/AITools'
+import AdminApproval from '../pages/admin/AdminApproval'
 
 export default function AppRouter() {
   return (
@@ -76,6 +77,9 @@ export default function AppRouter() {
 
       {/* Pending approval */}
       <Route path="/pending-approval" element={<RequireAuth><PendingApproval /></RequireAuth>} />
+
+      {/* Admin approval tool (temporary - for demo phase) */}
+      <Route path="/admin-approval" element={<AdminApproval />} />
 
       {/* Freelancer dashboard */}
       <Route path="/freelancer" element={<RequireAuth requireRole="freelancer" requireApproval><DashboardLayout /></RequireAuth>}>
