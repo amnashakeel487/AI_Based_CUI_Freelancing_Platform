@@ -351,7 +351,7 @@ function ProjectFormModal({ open, onClose, onSave, initial, saving }) {
         </>
       }
     >
-      <form id="portfolio-form" onSubmit={submit} noValidate className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+      <form id="portfolio-form" onSubmit={submit} noValidate className="space-y-4">
 
         {/* Cover image */}
         <div className="space-y-1.5">
