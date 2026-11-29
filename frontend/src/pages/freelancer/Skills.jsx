@@ -31,18 +31,8 @@ const LEVEL_META = {
   Expert:       { color: 'text-ok',     bg: 'bg-emerald-50',  bar: 'bg-ok',         pct: 100 },
 }
 
-// Demo seed — used as the initial state if the backend returns nothing
-const DEMO_SKILLS = [
-  { name: 'React.js',         level: 'Advanced',     category: 'frontend', years: '2',   description: 'Component architecture, hooks, context, performance optimisation' },
-  { name: 'Python',           level: 'Advanced',     category: 'backend',  years: '2',   description: 'FastAPI, scripting, data processing' },
-  { name: 'JavaScript',       level: 'Intermediate', category: 'frontend', years: '1',   description: 'ES6+, async/await, DOM manipulation' },
-  { name: 'HTML & CSS',       level: 'Advanced',     category: 'frontend', years: '3',   description: 'Semantic HTML, Tailwind CSS, responsive design' },
-  { name: 'Machine Learning', level: 'Beginner',     category: 'ai',       years: '0.5', description: 'Supervised learning, scikit-learn basics' },
-  { name: 'SQL',              level: 'Intermediate', category: 'database', years: '1',   description: 'PostgreSQL, query optimisation, joins' },
-]
-
 function normaliseSkills(raw) {
-  if (!Array.isArray(raw) || raw.length === 0) return DEMO_SKILLS
+  if (!Array.isArray(raw) || raw.length === 0) return []
   return raw.map((s, i) => ({
     name:        s.name        || s.skill_name || `Skill ${i + 1}`,
     level:       s.level       || 'Intermediate',

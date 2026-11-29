@@ -12,48 +12,19 @@ import { useAsync } from '../../hooks/useAsync'
 import { getEarningsSummary, getTransactions } from '../../services/earningsService'
 import { formatDate, formatPKR } from '../../data/mock'
 
-// ─── Demo data ─────────────────────────────────────────────────────────────────
-
-const DEMO_TX = [
-  { id: 'TX-1001', project_title: 'React E-Commerce Website',           client: 'CUI Commerce Society',      amount: 55000, status: 'released',       type: 'Project Payment',   created_at: '2026-11-21T16:00:00Z', released_at: '2026-11-21T16:00:00Z', method: 'Bank Transfer', milestone: 'Final Delivery' },
-  { id: 'TX-1002', project_title: 'AI Prediction System',               client: 'CS Research Lab',           amount: 42000, status: 'released',       type: 'Project Payment',   created_at: '2026-11-18T10:00:00Z', released_at: '2026-11-18T10:00:00Z', method: 'Mobile Wallet', milestone: 'Model Deployment' },
-  { id: 'TX-1003', project_title: 'REST API Development',               client: 'Academic Services Office',  amount: 28000, status: 'held_in_escrow', type: 'Milestone Payment', created_at: '2026-11-16T09:00:00Z', released_at: null,                   method: 'Bank Transfer', milestone: 'Auth Endpoints' },
-  { id: 'TX-1004', project_title: 'University Management System',       client: 'University IT Department',  amount: 35000, status: 'held_in_escrow', type: 'Project Payment',   created_at: '2026-11-14T11:00:00Z', released_at: null,                   method: 'Mobile Wallet', milestone: null },
-  { id: 'TX-1005', project_title: 'Database Management System',         client: 'University Library',        amount: 32500, status: 'released',       type: 'Project Payment',   created_at: '2026-11-10T14:00:00Z', released_at: '2026-11-10T14:00:00Z', method: 'Bank Transfer', milestone: 'Full Delivery' },
-  { id: 'TX-1006', project_title: 'Flask Blog Platform',                client: 'CUI Media Club',            amount: 18000, status: 'refunded',       type: 'Refund',            created_at: '2026-11-05T08:00:00Z', released_at: null,                   method: 'Bank Transfer', milestone: null },
-  { id: 'TX-1007', project_title: 'Campus Map Redesign',                client: 'Student Affairs',           amount: 15000, status: 'released',       type: 'Milestone Payment', created_at: '2026-10-28T12:00:00Z', released_at: '2026-10-28T12:00:00Z', method: 'Mobile Wallet', milestone: 'UI Phase' },
-  { id: 'TX-1008', project_title: 'Club Membership Form',               client: 'Robotics Club',             amount: 8000,  status: 'released',       type: 'Project Payment',   created_at: '2026-10-15T10:00:00Z', released_at: '2026-10-15T10:00:00Z', method: 'Bank Transfer', milestone: null },
-  { id: 'TX-1009', project_title: 'Price Monitoring Application',       client: 'CUI Commerce Society',      amount: 22000, status: 'processing',     type: 'Project Payment',   created_at: '2026-11-20T15:00:00Z', released_at: null,                   method: 'Bank Transfer', milestone: null },
-]
-
-const DEMO_WITHDRAWALS = [
-  { id: 'WD-001', date: '2026-11-01T10:00:00Z', amount: 30000, method: 'Bank Transfer', status: 'completed' },
-  { id: 'WD-002', date: '2026-10-10T09:00:00Z', amount: 20000, method: 'Mobile Wallet', status: 'completed' },
-]
-
-// Monthly demo earnings (Jun–Nov 2026)
-const MONTHLY = [
-  { month: 'Jun', amount: 15000 },
-  { month: 'Jul', amount: 23000 },
-  { month: 'Aug', amount: 18000 },
-  { month: 'Sep', amount: 42000 },
-  { month: 'Oct', amount: 35000 },
-  { month: 'Nov', amount: 55000 },
-]
-
 // ─── helpers ───────────────────────────────────────────────────────────────────
 
 function normalise(raw) {
-  if (!Array.isArray(raw) || raw.length === 0) return DEMO_TX
+  if (!Array.isArray(raw) || raw.length === 0) return []
   return raw.map(t => ({ ...t, client: t.client || '—', type: t.type || 'Payment', method: t.method || 'Bank Transfer', milestone: t.milestone || null }))
 }
 
-function computeSummary(txList) {
+function computeSummary(txList, withdrawals = []) {
   const released      = txList.filter(t => t.status === 'released').reduce((s, t) => s + t.amount, 0)
   const escrow        = txList.filter(t => t.status === 'held_in_escrow').reduce((s, t) => s + t.amount, 0)
   const processing    = txList.filter(t => t.status === 'processing').reduce((s, t) => s + t.amount, 0)
   const refunded      = txList.filter(t => t.status === 'refunded').reduce((s, t) => s + t.amount, 0)
-  const withdrawn_total = DEMO_WITHDRAWALS.filter(w => w.status === 'completed').reduce((s, w) => s + w.amount, 0)
+  const withdrawn_total = withdrawals.filter(w => w.status === 'completed').reduce((s, w) => s + w.amount, 0)
   const available     = Math.max(0, released - withdrawn_total)
   return { total: released + escrow, released, escrow, processing, refunded, available, withdrawn_total }
 }
@@ -75,39 +46,6 @@ function StatusPill({ status }) {
     <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-semibold', map[status] ?? 'bg-slate-100 text-muted border-line')}>
       {labels[status] ?? status}
     </span>
-  )
-}
-
-// ─── Bar chart (pure SVG — no library needed) ──────────────────────────────────
-
-function EarningsChart({ data }) {
-  const max = Math.max(...data.map(d => d.amount))
-  const BAR_H = 100
-
-  return (
-    <div className="w-full overflow-x-auto">
-      <div className="flex min-w-[320px] items-end gap-2 px-2" style={{ height: BAR_H + 48 }}>
-        {data.map((d, i) => {
-          const h = max > 0 ? Math.round((d.amount / max) * BAR_H) : 2
-          const isLast = i === data.length - 1
-          return (
-            <div key={d.month} className="group flex flex-1 flex-col items-center gap-1" title={`${d.month}: ${formatPKR(d.amount)}`}>
-              {/* Tooltip */}
-              <div className="invisible mb-1 rounded bg-navy px-2 py-0.5 text-[10px] font-semibold text-white group-hover:visible whitespace-nowrap">
-                {formatPKR(d.amount)}
-              </div>
-              {/* Bar */}
-              <div
-                className={cn('w-full rounded-t-md transition-all', isLast ? 'bg-brand' : 'bg-brand/40 group-hover:bg-brand/70')}
-                style={{ height: `${h}px` }}
-              />
-              {/* Label */}
-              <span className="text-[11px] font-semibold text-muted">{d.month}</span>
-            </div>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 
@@ -251,15 +189,15 @@ export function Earnings() {
   const { data: serverSummary, loading, error } = useAsync(getEarningsSummary)
   const { data: serverTx } = useAsync(getTransactions)
 
-  const txList = normalise(serverTx)
-  const summary = serverSummary && serverSummary.total_earned !== undefined
-    ? { ...computeSummary(txList), total: serverSummary.total_earned, released: serverSummary.released, escrow: serverSummary.held_in_escrow }
-    : computeSummary(txList)
-
-  const [withdrawals,  setWithdrawals]  = useState(DEMO_WITHDRAWALS)
+  const [withdrawals,  setWithdrawals]  = useState([])
   const [availBalance, setAvailBalance] = useState(null)   // null = use computed
   const [withdrawOpen, setWithdrawOpen] = useState(false)
   const [wdTab,        setWdTab]        = useState('transactions')
+
+  const txList = normalise(serverTx)
+  const summary = serverSummary && serverSummary.total_earned !== undefined
+    ? { ...computeSummary(txList, withdrawals), total: serverSummary.total_earned, released: serverSummary.released, escrow: serverSummary.held_in_escrow }
+    : computeSummary(txList, withdrawals)
 
   const avail = availBalance !== null ? availBalance : summary.available
 
@@ -308,12 +246,6 @@ export function Earnings() {
         </Button>
       </div>
 
-      {/* Demo notice */}
-      <div className="flex items-center gap-2 rounded-lg border border-dashed border-warn/60 bg-amber-50 px-4 py-2 text-xs text-amber-700">
-        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-        Demo data — earnings shown are illustrative and not real payments.
-      </div>
-
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-4">
@@ -346,17 +278,10 @@ export function Earnings() {
         </Card>
       </div>
 
-      {/* Chart + Status breakdown */}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="p-5 lg:col-span-2">
-          <h2 className="mb-4 font-bold text-navy">Monthly Earnings (Last 6 Months)</h2>
-          <EarningsChart data={MONTHLY} />
-          <p className="mt-2 text-center text-xs text-muted">Values in PKR · Demo data</p>
-        </Card>
-
-        <Card className="p-5">
-          <h2 className="mb-4 font-bold text-navy">Payment Breakdown</h2>
-          <div className="space-y-3">
+      {/* Status breakdown */}
+      <Card className="p-5">
+        <h2 className="mb-4 font-bold text-navy">Payment Breakdown</h2>
+        <div className="space-y-3">
             {statusBreakdown.map(s => {
               const Icon = s.icon
               const pct = summary.total > 0 ? Math.round((s.value / summary.total) * 100) : 0
@@ -565,10 +490,6 @@ export function Transactions() {
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-navy">Transactions</h1>
         <p className="mt-1 text-sm text-muted">Your complete payment transaction history.</p>
-      </div>
-      <div className="flex items-center gap-2 rounded-lg border border-dashed border-warn/60 bg-amber-50 px-4 py-2 text-xs text-amber-700">
-        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-        Demo data — transactions shown are illustrative sample records.
       </div>
       <TransactionList txList={txList} />
     </div>
