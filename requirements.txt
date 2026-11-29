@@ -1,7 +1,22 @@
-# Vercel deployment requirements
-# Points to production dependencies in backend/requirements-prod.txt
+# CUI Freelance Platform - Production Dependencies
+# Python 3.11+
+# Standalone requirements for Vercel deployment
 
--r backend/requirements-prod.txt
+# FastAPI and server
+fastapi>=0.104.0
+uvicorn>=0.24.0
+python-multipart>=0.0.6
 
-# Vercel-specific: Mangum adapter for ASGI to work with serverless
-mangum>=0.17.0
+# Pydantic for data validation
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# Supabase client
+supabase>=2.3.0
+httpx>=0.25.0
+
+# Email validation (required by pydantic EmailStr)
+email-validator==2.2.0
+
+# JWT handling (python-jose only - PyJWT not used in production code)
+python-jose[cryptography]>=3.3.0
