@@ -346,15 +346,16 @@ export default function Messages() {
     setSending(true)
     setText('')
 
+    // Optimistic update — add message immediately with temp ID
+    const tempId = `temp-${Date.now()}`
     const newMsg = {
-      id: `local-${Date.now()}`,
+      id: tempId,
       sender_id: 'me',
       body,
       created_at: new Date().toISOString(),
       is_mine: true,
     }
-
-    // Optimistic update — add message immediately
+    
     setMessages(prev => [...prev, newMsg])
 
     // Update conversation preview and move to top
@@ -377,16 +378,19 @@ export default function Messages() {
       [sel]: [...(prev[sel] || []), newMsg],
     }))
 
-    // Try to send via backend (gracefully ignored for demo convs)
+    // Try to send via backend
     try {
       const sent = await sendMessage(sel, body)
       if (sent?.id) {
-        setMessages(prev => [
-          ...prev.filter(m => m.id !== newMsg.id),
-          { ...sent, is_mine: true },
-        ])
+        // Replace temp message with real one from server
+        setMessages(prev => 
+          prev.map(m => m.id === tempId ? { ...sent, is_mine: true } : m)
+        )
       }
-    } catch { /* demo mode — keep the optimistic message */ }
+    } catch (err) {
+      // On error, keep the optimistic message but maybe show error indicator
+      console.error('Failed to send message:', err)
+    }
 
     setSending(false)
   }, [text, sel, allConvs])
