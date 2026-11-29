@@ -146,7 +146,7 @@ function StatusPill({ status }) {
 }
 
 function normalise(raw) {
-  if (!Array.isArray(raw) || raw.length === 0) return DEMO_PROPOSALS
+  if (!Array.isArray(raw) || raw.length === 0) return []
   return raw.map(b => ({
     id: b.id,
     project_id: b.project_id,
@@ -654,9 +654,9 @@ export function ProposalDetails() {
     [bid?.project_id]
   )
 
-  // Fall back to demo data
-  const proposal = bid ?? DEMO_PROPOSALS.find(d => d.id === id)
-
+  // Don't fallback to demo data - show loading or error
+  const proposal = bid
+  
   if (loading && !proposal) return <LoadingState label="Loading proposal…" />
   if (error && !proposal)   return <ErrorState title="Could not load proposal" text={error?.message} onRetry={reload} />
   if (!proposal)            return <ErrorState title="Proposal not found" />
