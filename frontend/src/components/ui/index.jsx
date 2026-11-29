@@ -181,34 +181,62 @@ export const ErrorState = ({ title = 'Something went wrong', text, onRetry }) =>
 export function Modal({ open, onClose, title, children, footer }) {
   useEffect(() => {
     if (!open) return
-    const h = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', h)
-    return () => document.removeEventListener('keydown', h)
+    // Prevent body scroll when modal is open
+    const originalOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    
+    // Handle Escape key
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handleEscape)
+    
+    return () => {
+      document.body.style.overflow = originalOverflow
+      document.removeEventListener('keydown', handleEscape)
+    }
   }, [open, onClose])
   
-  useEffect(() => {
-    if (open) {
-      // Prevent body scroll when modal is open
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => { document.body.style.overflow = '' }
-  }, [open])
-  
   if (!open) return null
+  
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={title} className="relative my-8 w-full max-w-lg animate-pop rounded-xl bg-white shadow-2xl max-h-[calc(100vh-4rem)] flex flex-col">
-        <div className="flex-shrink-0 flex items-start justify-between gap-4 p-6 pb-4 border-b border-gray-100">
-          <h2 className="text-lg font-bold text-navy">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded p-1 text-muted hover:bg-brand-pale transition-colors"><X className="h-5 w-5" /></button>
+    <div className="fixed inset-0 z-50 overflow-y-auto">
+      {/* Backdrop */}
+      <div className="fixed inset-0 bg-black/30 backdrop-blur-sm transition-opacity" onClick={onClose} />
+      
+      {/* Modal Container */}
+      <div className="flex min-h-full items-center justify-center p-4">
+        {/* Modal Dialog */}
+        <div 
+          role="dialog" 
+          aria-modal="true" 
+          aria-label={title} 
+          className="relative w-full max-w-lg bg-white rounded-xl shadow-2xl animate-pop flex flex-col max-h-[85vh]"
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-gray-100 flex-shrink-0">
+            <h2 className="text-lg font-bold text-navy">{title}</h2>
+            <button 
+              onClick={onClose} 
+              aria-label="Close" 
+              className="rounded p-1 text-muted hover:bg-brand-pale transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          
+          {/* Content - Scrollable */}
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            {children}
+          </div>
+          
+          {/* Footer */}
+          {footer && (
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-gray-100 flex-shrink-0 bg-gray-50">
+              {footer}
+            </div>
+          )}
         </div>
-        <div className="flex-1 overflow-y-auto p-6 pt-4">
-          {children}
-        </div>
-        {footer && <div className="flex-shrink-0 flex justify-end gap-2 p-6 pt-4 border-t border-gray-100">{footer}</div>}
       </div>
     </div>
   )
