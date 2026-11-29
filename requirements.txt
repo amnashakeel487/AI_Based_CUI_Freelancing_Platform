@@ -1,1 +1,7 @@
+# Vercel deployment requirements
+# Points to production dependencies in backend/requirements-prod.txt
+
 -r backend/requirements-prod.txt
+
+# Vercel-specific: Mangum adapter for ASGI to work with serverless
+mangum>=0.17.0

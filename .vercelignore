@@ -1,0 +1,48 @@
+# Vercel deployment ignore file
+# Excludes unnecessary files from deployment to reduce build size and time
+
+# Development dependencies and tools
+backend/requirements.txt
+backend/pytest.ini
+backend/verify_setup.py
+backend/venv/
+backend/.pytest_cache/
+
+# Test files
+backend/app/tests/
+
+# Documentation (not needed in production)
+backend/DEPLOYMENT.md
+backend/README.md
+docs/
+
+# Git files
+.git/
+.gitignore
+
+# Frontend (deployed separately)
+frontend/
+
+# Environment files (use Vercel environment variables instead)
+backend/.env
+backend/.env.example
+
+# Supabase (not needed for backend deployment)
+supabase/
+
+# Build artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Heroku/other platform files
+backend/Procfile
+backend/runtime.txt
+backend/app.json
