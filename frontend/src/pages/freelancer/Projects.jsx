@@ -698,22 +698,31 @@ export function BrowseProjects() {
 
   // Render demo data immediately — no async loading on first render
   // Backend data is loaded in background and merged if available
-  const [allProjects, setAllProjects]   = useState(DEMO_PROJECTS)
-  const [mySkillNames, setMySkillNames] = useState(DEMO_MY_SKILLS.map(s => s.toLowerCase()))
+  const [allProjects, setAllProjects]   = useState([])
+  const [mySkillNames, setMySkillNames] = useState([])
+  const [loading, setLoading] = useState(true)
 
-  // Background backend fetch — updates state when resolved, never blocks render
+  // Load real backend data - NO demo data fallback
   useEffect(() => {
-    getProjects({ page_size: 50 })
-      .then(data => {
-        if (data?.items?.length > 0) setAllProjects(data.items)
-      })
-      .catch(() => {/* keep demo data */})
-    getMySkills()
-      .then(skills => {
-        if (Array.isArray(skills) && skills.length > 0)
+    setLoading(true)
+    Promise.all([
+      getProjects({ page_size: 50 }),
+      getMySkills()
+    ])
+      .then(([projectsData, skills]) => {
+        // Set projects from backend (empty array if no projects)
+        setAllProjects(projectsData?.items || [])
+        
+        // Set skills from backend
+        if (Array.isArray(skills) && skills.length > 0) {
           setMySkillNames(skills.map(s => (s.name || '').toLowerCase()))
+        }
       })
-      .catch(() => {})
+      .catch(err => {
+        console.error('Failed to load projects:', err)
+        // On error, keep empty - don't show demo data
+      })
+      .finally(() => setLoading(false))
   // Run once on mount only
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -802,12 +811,6 @@ export function BrowseProjects() {
         ))}
       </div>
 
-      {/* AI match disclaimer */}
-      <div className="flex items-start gap-2 rounded-lg border border-dashed border-brand/30 bg-brand-pale/40 px-3 py-2 text-xs text-brand">
-        <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>Match scores are illustrative and will be calculated by the AI recommendation engine after integration.</span>
-      </div>
-
       {/* Main layout: sidebar + listing */}
       <div className="flex gap-6">
 
@@ -855,7 +858,9 @@ export function BrowseProjects() {
           </div>
 
           {/* Project cards */}
-          {filtered.length === 0 ? (
+          {loading ? (
+            <LoadingState label="Loading projects from database..." />
+          ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center rounded-xl border border-dashed border-line bg-white py-14 text-center">
               <Search className="mb-3 h-8 w-8 text-muted/40" />
               <p className="font-bold text-navy">No projects found</p>
