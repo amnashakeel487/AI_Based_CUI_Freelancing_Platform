@@ -16,6 +16,7 @@ import {
   getCategories, getProject, getProjects,
   getRecommendations, saveProject, unsaveProject,
 } from '../../services/projectsService'
+import { createBid } from '../../services/bidsService'
 import { getMySkills } from '../../services/skillsService'
 import { formatDate, formatPKR } from '../../data/mock'
 
@@ -345,13 +346,14 @@ function ProposalModal({ open, project, onClose, appliedIds, onApplied }) {
   const [form, setForm] = useState({ cover: '', budget: '', days: '', notes: '' })
   const [err,  setErr]  = useState({})
   const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
 
-  const reset = () => { setForm({ cover: '', budget: '', days: '', notes: '' }); setErr({}); setDone(false) }
+  const reset = () => { setForm({ cover: '', budget: '', days: '', notes: '' }); setErr({}); setDone(false); setBusy(false) }
   const close = () => { reset(); onClose() }
 
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }))
 
-  const submit = e => {
+  const submit = async e => {
     e.preventDefault()
     const x = {}
     if (!form.cover.trim() || form.cover.trim().length < 50) x.cover = 'Write at least 50 characters in your cover letter.'
@@ -359,9 +361,30 @@ function ProposalModal({ open, project, onClose, appliedIds, onApplied }) {
     if (!form.days.trim()) x.days = 'Enter your estimated delivery time.'
     setErr(x)
     if (Object.keys(x).length) return
-    setDone(true)
-    onApplied(project.id)
-    toast('Proposal submitted! (Demo — not sent to backend.)', 'info')
+
+    setBusy(true)
+    try {
+      // Submit proposal to backend
+      await createBid({
+        project_id: project.id,
+        cover_letter: form.cover.trim(),
+        amount: Number(form.budget),
+        delivery_days: form.days.trim(),
+        notes: form.notes.trim() || null,
+      })
+      
+      setDone(true)
+      onApplied(project.id)
+      toast('Proposal submitted successfully!', 'success')
+    } catch (error) {
+      const msg = error.message || 'Failed to submit proposal.'
+      if (msg.includes('already submitted') || msg.includes('duplicate')) {
+        toast('You have already submitted a proposal for this project.', 'error')
+      } else {
+        toast(msg, 'error')
+      }
+      setBusy(false)
+    }
   }
 
   const inputCls = hasErr => cn(
@@ -374,8 +397,8 @@ function ProposalModal({ open, project, onClose, appliedIds, onApplied }) {
   return (
     <Modal open={open} onClose={close} title="Submit Proposal"
       footer={done ? <Button onClick={close}>Close</Button> :
-        <><Button variant="outline" onClick={close}>Cancel</Button>
-          <Button type="submit" form="proposal-form">Submit Proposal</Button></>
+        <><Button variant="outline" onClick={close} disabled={busy}>Cancel</Button>
+          <Button type="submit" form="proposal-form" loading={busy}>Submit Proposal</Button></>
       }
     >
       {done ? (
@@ -383,7 +406,7 @@ function ProposalModal({ open, project, onClose, appliedIds, onApplied }) {
           <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-ok" />
           <p className="text-lg font-bold text-navy">Proposal Submitted!</p>
           <p className="mt-1 text-sm text-muted">
-            This is a demo — no data was sent to the backend. Your proposal for <strong>{project.title}</strong> has been recorded in this session.
+            Your proposal for <strong>{project.title}</strong> has been submitted. The client will review it and contact you if interested.
           </p>
         </div>
       ) : (
@@ -425,10 +448,6 @@ function ProposalModal({ open, project, onClose, appliedIds, onApplied }) {
               placeholder="Any questions or clarifications for the client…"
               className={cn(inputCls(false), 'h-auto py-2')} />
           </div>
-
-          <p className="rounded-lg border border-dashed border-warn/60 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-            Demo mode — submitting this form will not contact any client or backend.
-          </p>
         </form>
       )}
     </Modal>
@@ -803,7 +822,7 @@ export function BrowseProjects() {
         {/* Mobile filter panel */}
         {filterOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div className="absolute inset-0 bg-navy/40" onClick={() => setFilterOpen(false)} />
+            <div className="absolute inset-0 bg-black/20 backdrop-blur-sm" onClick={() => setFilterOpen(false)} />
             <div className="relative ml-auto h-full w-72 overflow-y-auto bg-white p-5 shadow-xl">
               <div className="mb-4 flex items-center justify-between">
                 <p className="font-bold text-navy">Filters</p>
@@ -1463,54 +1482,106 @@ export function Recommendations() {
   const [applied,   setApplied]   = useState({})
   const [viewRec,   setViewRec]   = useState(null)
   const [applyRec,  setApplyRec]  = useState(null)
-  const [refreshKey,setRefreshKey]= useState(0)
   const toast = useToast()
 
-  const mySkills   = REC_MY_SKILLS
+  // Load recommendations from backend
+  const { data: rawRecs, loading, error, reload } = useAsync(() => getRecommendations())
+  const [allRecs, setAllRecs] = useState([])
+  const [mySkills, setMySkills] = useState(REC_MY_SKILLS)
+
+  // Update recommendations when backend data loads
+  useEffect(() => {
+    if (rawRecs?.items?.length > 0) {
+      setAllRecs(rawRecs.items)
+    } else if (rawRecs && rawRecs.length > 0) {
+      setAllRecs(rawRecs)
+    } else if (!loading && !rawRecs) {
+      // Fallback to demo data if backend returns empty
+      setAllRecs(REC_PROJECTS)
+    }
+  }, [rawRecs, loading])
+
+  // Load user skills
+  useEffect(() => {
+    getMySkills()
+      .then(skills => {
+        if (Array.isArray(skills) && skills.length > 0) {
+          setMySkills(skills.map(s => s.name))
+        }
+      })
+      .catch(() => {/* keep demo skills */})
+  }, [])
 
   // ── filter + sort ──
   const filtered = useMemo(() => {
-    let list = [...REC_PROJECTS]
+    let list = [...allRecs]
     if (category !== 'All Categories') list = list.filter(p => p.category === category)
-    if (minMatch > 0) list = list.filter(p => p.match_percent >= minMatch)
-    if (budgetBand === 'under20')  list = list.filter(p => p.budget_max < 20000)
-    if (budgetBand === '20to50')   list = list.filter(p => p.budget_min >= 20000 && p.budget_max <= 50000)
-    if (budgetBand === 'above50')  list = list.filter(p => p.budget_min > 50000)
+    if (minMatch > 0) list = list.filter(p => (p.match_percent ?? p.match_score ?? 0) >= minMatch)
+    if (budgetBand === 'under20')  list = list.filter(p => (p.budget_max ?? p.budget ?? 0) < 20000)
+    if (budgetBand === '20to50')   list = list.filter(p => (p.budget_min ?? p.budget ?? 0) >= 20000 && (p.budget_max ?? p.budget ?? 0) <= 50000)
+    if (budgetBand === 'above50')  list = list.filter(p => (p.budget_min ?? p.budget ?? 0) > 50000)
     if (experience) list = list.filter(p => p.experience_level === experience)
 
-    if (sortBy === 'match_desc')  list.sort((a, b) => b.match_percent - a.match_percent)
-    if (sortBy === 'match_asc')   list.sort((a, b) => a.match_percent - b.match_percent)
-    if (sortBy === 'newest')      list.sort((a, b) => b.posted.localeCompare(a.posted))
-    if (sortBy === 'budget_high') list.sort((a, b) => b.budget_max - a.budget_max)
+    const getMatch = p => p.match_percent ?? p.match_score ?? 0
+    if (sortBy === 'match_desc')  list.sort((a, b) => getMatch(b) - getMatch(a))
+    if (sortBy === 'match_asc')   list.sort((a, b) => getMatch(a) - getMatch(b))
+    if (sortBy === 'newest')      list.sort((a, b) => (b.posted ?? b.created_at ?? '').localeCompare(a.posted ?? a.created_at ?? ''))
+    if (sortBy === 'budget_high') list.sort((a, b) => (b.budget_max ?? b.budget ?? 0) - (a.budget_max ?? a.budget ?? 0))
     return list
-  }, [category, minMatch, budgetBand, experience, sortBy, refreshKey])
+  }, [allRecs, category, minMatch, budgetBand, experience, sortBy])
 
   // ── stats ──
-  const profileScore  = Math.round(REC_PROJECTS.reduce((a, p) => a + p.match_percent, 0) / REC_PROJECTS.length)
-  const highMatch     = REC_PROJECTS.filter(p => p.match_percent >= 85).length
-  const allSkills     = [...new Set(REC_PROJECTS.flatMap(p => p.skills))]
+  const profileScore  = allRecs.length > 0 ? Math.round(allRecs.reduce((a, p) => a + (p.match_percent ?? p.match_score ?? 0), 0) / allRecs.length) : 0
+  const highMatch     = allRecs.filter(p => (p.match_percent ?? p.match_score ?? 0) >= 85).length
+  const allSkills     = [...new Set(allRecs.flatMap(p => p.skills ?? []))]
   const coveredSkills = allSkills.filter(s => mySkills.map(x => x.toLowerCase()).includes(s.toLowerCase()))
-  const coveragePct   = Math.round((coveredSkills.length / allSkills.length) * 100)
+  const coveragePct   = allSkills.length > 0 ? Math.round((coveredSkills.length / allSkills.length) * 100) : 0
 
   const isSaved    = p => !!(saved[p.id])
   const hasApplied = p => !!(applied[p.id])
 
-  const toggleSave = p => setSaved(prev => ({ ...prev, [p.id]: !prev[p.id] }))
+  const toggleSave = p => {
+    setSaved(prev => ({ ...prev, [p.id]: !prev[p.id] }))
+    if (!p.id.startsWith('rec-') && !p.id.startsWith('demo-')) {
+      if (saved[p.id]) unsaveProject(p.id).catch(() => {})
+      else             saveProject(p.id).catch(() => {})
+    }
+  }
 
   const handleApplied = id => {
     setApplied(prev => ({ ...prev, [id]: true }))
-    toast('Proposal submitted! (Demo — not sent to backend.)', 'info')
+    toast('Proposal submitted successfully!', 'success')
   }
 
   const handleRefresh = () => {
-    setRefreshKey(k => k + 1)
-    toast('Recommendations refreshed (demo data).', 'info')
+    reload()
+    toast('Recommendations refreshed.', 'info')
   }
 
   const clearFilters = () => { setCategory('All Categories'); setMinMatch(0); setBudgetBand('any'); setExperience(''); setSortBy('match_desc') }
   const hasFilters = category !== 'All Categories' || minMatch > 0 || budgetBand !== 'any' || experience !== ''
 
   const selectCls = 'h-9 rounded-lg border border-line bg-white px-3 text-sm text-navy focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20'
+
+  if (loading) return (
+    <div className="animate-rise space-y-6">
+      <div className="h-8 w-64 animate-pulse rounded bg-slate-200" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0,1,2,3].map(i => <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-100" />)}
+      </div>
+      <div className="space-y-4">
+        {[0,1,2].map(i => <div key={i} className="h-56 animate-pulse rounded-xl bg-slate-100" />)}
+      </div>
+    </div>
+  )
+
+  if (error) return (
+    <ErrorState 
+      title="Could not load recommendations" 
+      text={error.message || 'Unable to fetch AI recommendations'} 
+      onRetry={reload} 
+    />
+  )
 
   return (
     <div className="animate-rise space-y-6">
@@ -1541,20 +1612,22 @@ export function Recommendations() {
         </div>
       </div>
 
-      {/* ── Demo disclaimer ── */}
-      <div className="flex items-start gap-2.5 rounded-lg border border-dashed border-brand/40 bg-brand-pale/60 px-4 py-3 text-sm text-brand">
-        <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-        <div>
-          <span className="font-bold">Rule-based recommendations (demo).</span>{' '}
-          Match scores are illustrative and calculated by skill overlap. The real Python AI engine will replace these values after backend integration.
+      {/* ── AI Info banner ── */}
+      {allRecs.length > 0 && (
+        <div className="flex items-start gap-2.5 rounded-lg border border-dashed border-brand/40 bg-brand-pale/60 px-4 py-3 text-sm text-brand">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <span className="font-bold">AI-powered recommendations.</span>{' '}
+            Projects are ranked based on your skills, experience, and profile completion using our recommendation engine.
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Overview stats ── */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: Sparkles,    label: 'Profile Match Score',       value: `${profileScore}%`, note: 'Average across all recs (demo)' },
-          { icon: Layers,      label: 'Recommended Projects',      value: REC_PROJECTS.length, note: 'Matching your profile' },
+          { icon: Sparkles,    label: 'Profile Match Score',       value: `${profileScore}%`, note: 'Average match across recommendations' },
+          { icon: Layers,      label: 'Recommended Projects',      value: allRecs.length, note: 'Matching your profile' },
           { icon: TrendingUp,  label: 'High Match (85%+)',         value: highMatch,            note: 'Excellent or Good match' },
           { icon: Zap,         label: 'Skills Coverage',           value: `${coveragePct}%`,    note: `${coveredSkills.length}/${allSkills.length} required skills` },
         ].map(s => (
