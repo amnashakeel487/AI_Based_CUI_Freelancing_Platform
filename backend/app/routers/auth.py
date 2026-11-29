@@ -1,4 +1,6 @@
 """Authentication routes."""
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from supabase import Client
 
@@ -12,6 +14,7 @@ from app.schemas.auth import (
     UserProfile,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
@@ -26,6 +29,8 @@ async def get_current_user_profile(
     Returns complete profile information including role, approval status,
     and onboarding completion for routing logic on the frontend.
     """
+    logger.info(f"Loading profile for user {user.user_id}, role={user.role}")
+    
     # Load full profile
     profile_response = (
         supabase.table("profiles")
@@ -54,7 +59,24 @@ async def get_current_user_profile(
         )
 
         if freelancer_response.data:
-            profile_data.update(freelancer_response.data)
+            # Explicitly set freelancer fields - ensure they're never None
+            profile_data["approval_status"] = freelancer_response.data.get("approval_status", "pending")
+            profile_data["onboarding_complete"] = freelancer_response.data.get("onboarding_complete", False)
+            profile_data["avg_rating"] = freelancer_response.data.get("avg_rating", 0.0)
+            profile_data["profile_completion"] = freelancer_response.data.get("profile_completion", 0)
+            
+            logger.info(
+                f"Freelancer profile loaded: approval={profile_data['approval_status']}, "
+                f"onboarding_complete={profile_data['onboarding_complete']}, "
+                f"completion={profile_data['profile_completion']}%"
+            )
+        else:
+            # Freelancer profile row missing - set defaults
+            logger.warning(f"No freelancer_profiles row found for user {user.user_id}")
+            profile_data["approval_status"] = "pending"
+            profile_data["onboarding_complete"] = False
+            profile_data["avg_rating"] = 0.0
+            profile_data["profile_completion"] = 0
 
     elif user.role == "client":
         # Clients have no separate profile table. They are considered onboarded
