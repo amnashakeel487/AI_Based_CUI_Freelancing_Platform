@@ -46,10 +46,16 @@ app = FastAPI(
 # Configure CORS
 settings = get_settings()
 # Allow both localhost (dev) and production Vercel domain
-allowed_origins = [settings.frontend_origin]
-# Add production frontend URL if not already included
-if "vercel.app" not in settings.frontend_origin:
-    allowed_origins.append("https://ai-based-cui-freelancing-platform.vercel.app")
+allowed_origins = [
+    "http://localhost:5173",  # Local development
+    "https://ai-based-cui-freelancing-platform.vercel.app",  # Production frontend
+]
+
+# Also add FRONTEND_ORIGIN from env if it's set and different
+if settings.frontend_origin and settings.frontend_origin not in allowed_origins:
+    allowed_origins.append(settings.frontend_origin)
+
+logger.info(f"CORS allowed origins: {allowed_origins}")
 
 app.add_middleware(
     CORSMiddleware,
