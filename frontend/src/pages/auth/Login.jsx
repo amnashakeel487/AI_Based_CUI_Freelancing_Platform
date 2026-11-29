@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, UserCircle, Briefcase } from 'lucide-react'
 import { Button, Checkbox, Field, cn } from '../../components/ui'
 import { isEmail } from '../../utils/validate'
 import { supabase } from '../../lib/supabase'
@@ -33,7 +33,7 @@ function routeAfterLogin(profile, nav, from) {
 export default function Login() {
   const nav      = useNavigate()
   const location = useLocation()
-  const [v, setV]       = useState({ email: '', password: '', remember: false })
+  const [v, setV]       = useState({ email: '', password: '', remember: false, role: 'freelancer' })
   const [err, setErr]   = useState({})
   const [busy, setBusy] = useState(false)
   const [showPw, setShowPw] = useState(false)
@@ -42,6 +42,7 @@ export default function Login() {
   const submit = async (e) => {
     e.preventDefault()
     const errors = {}
+    if (!v.role)             errors.role     = 'Please select your role.'
     if (!isEmail(v.email))   errors.email    = 'Enter a valid email address.'
     if (!v.password)         errors.password = 'Enter your password.'
     setErr(errors)
@@ -87,7 +88,20 @@ export default function Login() {
         profile = meta ? { role: meta.role } : null
       }
 
-      // 3. Route
+      // 3. Validate role matches
+      if (profile && profile.role !== v.role) {
+        // Role mismatch - sign out and show error
+        await supabase.auth.signOut()
+        const selectedRoleName = v.role === 'freelancer' ? 'Freelancer' : 'Client'
+        const actualRoleName = profile.role === 'freelancer' ? 'Freelancer' : 'Client'
+        setErr({ 
+          general: `This account is registered as ${actualRoleName}. You selected ${selectedRoleName}. Please select the correct role to log in.` 
+        })
+        setBusy(false)
+        return
+      }
+
+      // 4. Route
       routeAfterLogin(profile, nav, location.state?.from?.pathname)
 
     } catch (err) {
@@ -107,6 +121,41 @@ export default function Login() {
           {err.general}
         </div>
       )}
+      {/* Role Selection */}
+      <Field label="I am a" required htmlFor="login-role" error={err.role}>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setV({ ...v, role: 'freelancer' })}
+            className={cn(
+              'flex flex-col items-center gap-2 rounded-lg border-2 p-4 transition-all',
+              v.role === 'freelancer'
+                ? 'border-brand bg-brand-pale/50 shadow-sm'
+                : 'border-line hover:border-brand/50 hover:bg-brand-pale/20'
+            )}
+          >
+            <UserCircle className={cn('h-8 w-8', v.role === 'freelancer' ? 'text-brand' : 'text-muted')} />
+            <span className={cn('text-sm font-semibold', v.role === 'freelancer' ? 'text-brand' : 'text-navy')}>
+              Freelancer
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setV({ ...v, role: 'client' })}
+            className={cn(
+              'flex flex-col items-center gap-2 rounded-lg border-2 p-4 transition-all',
+              v.role === 'client'
+                ? 'border-brand bg-brand-pale/50 shadow-sm'
+                : 'border-line hover:border-brand/50 hover:bg-brand-pale/20'
+            )}
+          >
+            <Briefcase className={cn('h-8 w-8', v.role === 'client' ? 'text-brand' : 'text-muted')} />
+            <span className={cn('text-sm font-semibold', v.role === 'client' ? 'text-brand' : 'text-navy')}>
+              Client
+            </span>
+          </button>
+        </div>
+      </Field>
       {/* Email */}
       <Field label="Email" required htmlFor="login-email" error={err.email}>
         <input
