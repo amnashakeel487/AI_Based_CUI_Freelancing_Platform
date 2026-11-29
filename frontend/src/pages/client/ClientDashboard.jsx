@@ -134,12 +134,11 @@ export default function ClientDashboard() {
     return 'Good evening'
   }, [])
 
+  // TODO: Replace DEMO_STATS, DEMO_PROJECTS, DEMO_PROPOSALS, DEMO_ACTIVITY 
+  // with real API calls to backend endpoints when client-specific stats endpoints are built
+
   return (
     <div className="space-y-8 animate-rise">
-      <DemoNotice>
-        Dashboard statistics, projects, proposals and activity use demo data.
-        Real data will appear once client project-management endpoints are built.
-      </DemoNotice>
 
       {/* ── Welcome header ─────────────────────────────── */}
       <div className="flex flex-wrap items-start justify-between gap-4">

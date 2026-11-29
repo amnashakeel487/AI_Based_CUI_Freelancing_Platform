@@ -247,12 +247,12 @@ export default function MyProjects() {
       setPages(res.pages ?? 1)
       setIsDemo(false)
     } catch (e) {
-      // Backend unreachable — show demo data with notice
-      setProjects(DEMO)
-      setTotal(DEMO.length)
+      // On error, show empty - don't fallback to demo data
+      setProjects([])
+      setTotal(0)
       setPages(1)
-      setIsDemo(true)
-      setApiError(e?.message ?? 'Backend unavailable')
+      setIsDemo(false)
+      setApiError(e?.message ?? 'Failed to load projects')
     } finally {
       setLoading(false)
     }
@@ -466,7 +466,6 @@ export default function MyProjects() {
         <>
           <div className="flex items-center justify-between text-sm text-muted">
             <span>{total} project{total !== 1 ? 's' : ''}</span>
-            {isDemo && <Badge tone="warning">Demo data</Badge>}
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
