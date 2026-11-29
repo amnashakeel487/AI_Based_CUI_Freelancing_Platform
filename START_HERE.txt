@@ -1,0 +1,215 @@
+════════════════════════════════════════════════════════════════════
+   🎯 FIX DEPLOYED VERSION - STEP BY STEP GUIDE
+════════════════════════════════════════════════════════════════════
+
+PROBLEM:
+--------
+Your deployed Vercel site shows "Failed to fetch" when registering because
+it's trying to connect to localhost:8000 (which doesn't exist in production).
+
+SOLUTION:
+---------
+Set environment variables in Vercel Dashboard so the app knows where to
+find the backend in production.
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 1: GO TO VERCEL DASHBOARD
+════════════════════════════════════════════════════════════════════
+
+1. Open: https://vercel.com/dashboard
+2. Select your project: "ai-based-cui-freelancing-platform"
+3. Click: "Settings" tab (top menu)
+4. Click: "Environment Variables" (left sidebar)
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 2: ADD ENVIRONMENT VARIABLES
+════════════════════════════════════════════════════════════════════
+
+For EACH variable below:
+  → Click "Add New"
+  → Enter the Name (copy exactly as shown)
+  → Enter the Value (copy the entire string)
+  → Check "Production" checkbox
+  → Click "Save"
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 1: SUPABASE_URL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  SUPABASE_URL
+Value: https://xwnzfvcibvmmwpzydhxz.supabase.co
+Env:   ✓ Production
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 2: SUPABASE_SERVICE_ROLE_KEY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  SUPABASE_SERVICE_ROLE_KEY
+Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh3bnpmdmNpYnZtbXdwenlkaHh6Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5MjMzNzQ0OSwiZXhwIjoyMTA3OTEzNDQ5fQ.w_a1OYsDMKhoKjaOfU6qkn-mWVYmKRQ4yKzkhM21EV4
+Env:   ✓ Production
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 3: SUPABASE_JWT_SECRET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  SUPABASE_JWT_SECRET
+Value: K631Q7VMfeAdDohQ8wTFYR5Pl3LlgDIwgZ9lqvbY7vMz7zUZ7tq374xaQBcP5cejzAZy5VvDXoY/ajzNk25iTg==
+Env:   ✓ Production
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 4: ALLOWED_EMAIL_DOMAINS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  ALLOWED_EMAIL_DOMAINS
+Value: comsats.edu.pk,cuilahore.edu.pk,cuivehari.edu.pk,cuiatd.edu.pk,gmail.com
+Env:   ✓ Production
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 5: FRONTEND_ORIGIN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  FRONTEND_ORIGIN
+Value: https://ai-based-cui-freelancing-platform.vercel.app
+Env:   ✓ Production
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 6: LOG_LEVEL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  LOG_LEVEL
+Value: INFO
+Env:   ✓ Production
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 7: ENVIRONMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  ENVIRONMENT
+Value: production
+Env:   ✓ Production
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 8: VITE_SUPABASE_URL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  VITE_SUPABASE_URL
+Value: https://xwnzfvcibvmmwpzydhxz.supabase.co
+Env:   ✓ Production, ✓ Preview, ✓ Development
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 9: VITE_SUPABASE_ANON_KEY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  VITE_SUPABASE_ANON_KEY
+Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh3bnpmdmNpYnZtbXdwenlkaHh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzMzc0NDksImV4cCI6MjEwNzkxMzQ0OX0.VKWA4yoe-szdsocBNrcK5Q8G3iWlMXuka0pBYM-WYdA
+Env:   ✓ Production, ✓ Preview, ✓ Development
+
+─────────────────────────────────────────────────────────────────────
+
+VARIABLE 10: VITE_API_URL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Name:  VITE_API_URL
+Value: https://ai-based-cui-freelancing-platform.vercel.app/api/v1
+Env:   ✓ Production, ✓ Preview, ✓ Development
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 3: REDEPLOY
+════════════════════════════════════════════════════════════════════
+
+After adding all variables, Vercel should automatically redeploy.
+
+If not:
+1. Go to "Deployments" tab
+2. Click "..." menu on the latest deployment
+3. Click "Redeploy"
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 4: WAIT FOR DEPLOYMENT
+════════════════════════════════════════════════════════════════════
+
+⏱️  Wait 2-3 minutes for Vercel to build and deploy.
+
+You'll see:
+  → Building...
+  → Running...
+  → Ready ✓
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 5: TEST YOUR SITE
+════════════════════════════════════════════════════════════════════
+
+1. Open: https://ai-based-cui-freelancing-platform.vercel.app
+
+2. Test backend health:
+   Open: https://ai-based-cui-freelancing-platform.vercel.app/health
+   Should show: {"status":"healthy",...}
+
+3. Try registering a new account:
+   → Should NOT show "Failed to fetch" error
+   → Registration should work! ✅
+
+
+════════════════════════════════════════════════════════════════════
+   ✅ SUCCESS CHECKLIST
+════════════════════════════════════════════════════════════════════
+
+□ All 10 environment variables added in Vercel Dashboard
+□ Deployment completed (shows "Ready" status)
+□ /health endpoint returns {"status":"healthy"}
+□ Frontend loads without console errors
+□ Registration form works (no "Failed to fetch")
+□ Can create new account successfully
+
+
+════════════════════════════════════════════════════════════════════
+   🆘 TROUBLESHOOTING
+════════════════════════════════════════════════════════════════════
+
+Still seeing "Failed to fetch"?
+─────────────────────────────────────────────────────────────────────
+1. Clear browser cache (Ctrl+Shift+R)
+2. Check Vercel deployment logs (Deployments → View Function Logs)
+3. Verify all 10 environment variables are set correctly
+4. Wait a few more minutes (backend cold start can be slow)
+
+CORS errors?
+─────────────────────────────────────────────────────────────────────
+1. Verify FRONTEND_ORIGIN exactly matches:
+   https://ai-based-cui-freelancing-platform.vercel.app
+   (no trailing slash!)
+
+2. Redeploy if you changed it
+
+500 Server Error?
+─────────────────────────────────────────────────────────────────────
+1. Check Vercel logs for error details
+2. Verify SUPABASE_SERVICE_ROLE_KEY is correct
+3. Verify SUPABASE_JWT_SECRET is correct
+
+
+════════════════════════════════════════════════════════════════════
+   📚 MORE INFORMATION
+════════════════════════════════════════════════════════════════════
+
+For detailed guides, see:
+
+📄 QUICK_FIX_DEPLOYED_VERSION.md  → Quick fix with screenshots
+📄 DEPLOYMENT.md                   → Complete deployment guide
+📄 setup-vercel-env.md             → Environment variables details
+
+
+════════════════════════════════════════════════════════════════════
+   🎉 THAT'S IT!
+════════════════════════════════════════════════════════════════════
+
+After following these steps, your deployed version will work just like
+your local version!
+
+Questions? Check the deployment guides or Vercel logs.
+
+Good luck! 🚀
