@@ -1,0 +1,221 @@
+════════════════════════════════════════════════════════════════════
+   🎯 DEPLOYMENT FIX CHECKLIST
+   For Your Specific URLs
+════════════════════════════════════════════════════════════════════
+
+Frontend: https://ai-based-cui-freelancing-platform.vercel.app
+Backend:  https://aibasedcuifreelancingplatform-orcin.vercel.app
+
+✅ Backend Status: WORKING (verified)
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 1: FIX FRONTEND ENVIRONMENT VARIABLES
+════════════════════════════════════════════════════════════════════
+
+1. Go to: https://vercel.com/dashboard
+
+2. Select project: "ai-based-cui-freelancing-platform"
+
+3. Click: Settings → Environment Variables
+
+4. CHECK/ADD these 3 variables:
+
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Variable Name: VITE_API_URL                                 │
+   │ Value: https://aibasedcuifreelancingplatform-orcin.vercel.app/api/v1 │
+   │ Type: Plain Text                                            │
+   │ Environments: ✓ Production ✓ Preview ✓ Development         │
+   └─────────────────────────────────────────────────────────────┘
+
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Variable Name: VITE_SUPABASE_URL                            │
+   │ Value: https://xwnzfvcibvmmwpzydhxz.supabase.co            │
+   │ Type: Plain Text                                            │
+   │ Environments: ✓ Production ✓ Preview ✓ Development         │
+   └─────────────────────────────────────────────────────────────┘
+
+   ┌─────────────────────────────────────────────────────────────┐
+   │ Variable Name: VITE_SUPABASE_ANON_KEY                       │
+   │ Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh3bnpmdmNpYnZtbXdwenlkaHh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzMzc0NDksImV4cCI6MjEwNzkxMzQ0OX0.VKWA4yoe-szdsocBNrcK5Q8G3iWlMXuka0pBYM-WYdA │
+   │ Type: Plain Text                                            │
+   │ Environments: ✓ Production ✓ Preview ✓ Development         │
+   └─────────────────────────────────────────────────────────────┘
+
+5. Click "Save" after adding each variable
+
+6. IMPORTANT: If variable already exists but has WRONG value:
+   → Click "Edit" (pencil icon)
+   → Update the value
+   → Save
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 2: FIX BACKEND ENVIRONMENT VARIABLE (CORS)
+════════════════════════════════════════════════════════════════════
+
+1. Go to: https://vercel.com/dashboard
+
+2. Select project: "aibasedcuifreelancingplatform-orcin"
+
+3. Click: Settings → Environment Variables
+
+4. FIND variable: FRONTEND_ORIGIN
+
+5. UPDATE to EXACT value:
+   https://ai-based-cui-freelancing-platform.vercel.app
+   
+   ⚠️  NO trailing slash!
+   ⚠️  Must match frontend URL EXACTLY!
+
+6. Click "Save"
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 3: REDEPLOY BOTH PROJECTS
+════════════════════════════════════════════════════════════════════
+
+Frontend Redeploy:
+─────────────────────────────────────────────────────────────────────
+1. Go to frontend project: ai-based-cui-freelancing-platform
+2. Click "Deployments" tab
+3. Find latest deployment
+4. Click "..." menu → "Redeploy"
+5. Wait 2-3 minutes for build to complete
+
+Backend Redeploy:
+─────────────────────────────────────────────────────────────────────
+1. Go to backend project: aibasedcuifreelancingplatform-orcin
+2. Click "Deployments" tab
+3. Find latest deployment
+4. Click "..." menu → "Redeploy"
+5. Wait 1-2 minutes for deployment to complete
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 4: CLEAR BROWSER CACHE
+════════════════════════════════════════════════════════════════════
+
+After both deployments complete:
+
+1. Open your frontend: https://ai-based-cui-freelancing-platform.vercel.app
+
+2. Clear cache:
+   • Windows: Ctrl + Shift + R
+   • Mac: Cmd + Shift + R
+   
+   OR
+   
+   • Open DevTools (F12)
+   • Right-click refresh button
+   • Select "Empty Cache and Hard Reload"
+
+
+════════════════════════════════════════════════════════════════════
+   STEP 5: TEST
+════════════════════════════════════════════════════════════════════
+
+1. Open: https://ai-based-cui-freelancing-platform.vercel.app
+
+2. Go to registration page
+
+3. Try to register with: test@cuilahore.edu.pk
+
+4. Expected result:
+   ✅ No "Failed to fetch" error
+   ✅ Form validates email successfully
+   ✅ Can proceed to next step
+
+
+════════════════════════════════════════════════════════════════════
+   TROUBLESHOOTING
+════════════════════════════════════════════════════════════════════
+
+Still seeing "Failed to fetch"?
+─────────────────────────────────────────────────────────────────────
+
+□ Check 1: Did you redeploy FRONTEND after adding variables?
+   → Environment variables only apply to NEW builds
+   → Old deployment still uses old config
+
+□ Check 2: Is VITE_API_URL correct?
+   → Go to Vercel → Frontend project → Settings → Env Variables
+   → Verify: https://aibasedcuifreelancingplatform-orcin.vercel.app/api/v1
+   → Must include "/api/v1" at the end!
+
+□ Check 3: Browser cache
+   → Try in Incognito/Private browsing mode
+   → Hard refresh: Ctrl+Shift+R
+
+□ Check 4: Check browser console
+   → Press F12
+   → Go to Console tab
+   → Look for actual error message
+   → Take screenshot and share
+
+□ Check 5: Check Network tab
+   → Press F12 → Network tab
+   → Try to register
+   → Look for failed request (red)
+   → Click it → check "Request URL"
+   → Should be: https://aibasedcuifreelancingplatform-orcin.vercel.app/api/v1/...
+   → If it shows "localhost:8000" → frontend not redeployed!
+
+
+CORS Error?
+─────────────────────────────────────────────────────────────────────
+
+If you see error mentioning "CORS" or "Access-Control-Allow-Origin":
+
+□ Check FRONTEND_ORIGIN in backend project
+   → Must be: https://ai-based-cui-freelancing-platform.vercel.app
+   → No trailing slash!
+
+□ Redeploy backend after fixing
+
+□ Clear browser cache
+
+
+500 Internal Server Error?
+─────────────────────────────────────────────────────────────────────
+
+□ Check backend logs:
+   → Vercel Dashboard → Backend project
+   → Deployments → Latest deployment
+   → Click "View Function Logs"
+   → Look for error messages
+
+□ Verify backend environment variables:
+   → All 7 backend variables must be set
+   → Check SUPABASE_SERVICE_ROLE_KEY is correct
+
+
+════════════════════════════════════════════════════════════════════
+   ✅ SUCCESS INDICATORS
+════════════════════════════════════════════════════════════════════
+
+You'll know it's working when:
+
+✓ No "Failed to fetch" error appears
+✓ Email validation works (shows "Email domain is valid")
+✓ Can proceed through registration steps
+✓ Browser console shows no red errors
+✓ Network tab shows requests to aibasedcuifreelancingplatform-orcin.vercel.app
+
+
+════════════════════════════════════════════════════════════════════
+   📸 WHAT TO CHECK IF STILL NOT WORKING
+════════════════════════════════════════════════════════════════════
+
+1. Take screenshot of browser console (F12 → Console tab)
+
+2. Take screenshot of failed request in Network tab
+
+3. Verify VITE_API_URL value in Vercel Dashboard
+
+4. Share these with me for further diagnosis
+
+
+════════════════════════════════════════════════════════════════════
+
+Good luck! Follow each step carefully and it should work! 🚀
