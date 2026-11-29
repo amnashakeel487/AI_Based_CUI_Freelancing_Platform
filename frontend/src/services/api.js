@@ -85,6 +85,21 @@ export async function apiRequest(endpoint, options = {}) {
     if (!response.ok) {
       const message = data.detail || data.message || 'An error occurred'
       const code = data.code || 'UNKNOWN_ERROR'
+      
+      // Handle authentication errors - sign out and redirect to login
+      if (response.status === 401 || response.status === 403) {
+        console.warn('Authentication error detected - signing out')
+        await supabase.auth.signOut()
+        // Clear any cached data
+        clearApiCache()
+        // Redirect to login if not already there
+        if (!window.location.pathname.includes('/login') && 
+            !window.location.pathname.includes('/register') &&
+            !window.location.pathname.includes('/role')) {
+          window.location.href = '/login'
+        }
+      }
+      
       throw new APIError(message, code, response.status)
     }
     if (isCacheable(method)) getCache.set(cacheKey(endpoint), { expires: Date.now() + GET_CACHE_TTL, data })
