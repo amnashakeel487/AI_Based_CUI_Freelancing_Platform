@@ -176,3 +176,57 @@ async def complete_registration(
             }).execute()
 
     return {"detail": "Profile created successfully"}
+
+
+# ─── DEV ONLY: Quick approve endpoint ─────────────────────────────────────────
+# TODO: Remove this before production! This is only for development/testing.
+
+@router.post("/dev/approve-user")
+async def dev_approve_user(
+    email: str,
+    supabase: Client = Depends(get_supabase),
+) -> dict:
+    """
+    **DEVELOPMENT ONLY** - Approve a pending user account.
+    
+    This endpoint bypasses admin approval for testing purposes.
+    Remove this before deploying to production!
+    
+    Args:
+        email: Email of the user to approve
+    
+    Returns:
+        Success message with user details
+    """
+    # Find user by email
+    user_response = (
+        supabase.table("users")
+        .select("*")
+        .eq("email", email)
+        .single()
+        .execute()
+    )
+    
+    if not user_response.data:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"User with email {email} not found",
+        )
+    
+    user_data = user_response.data
+    user_id = user_data["id"]
+    
+    # Update user approval status
+    supabase.table("users").update({
+        "is_approved": True
+    }).eq("id", user_id).execute()
+    
+    logger.info(f"DEV: Approved user {email} (ID: {user_id})")
+    
+    return {
+        "message": "User approved successfully",
+        "user_id": user_id,
+        "email": email,
+        "role": user_data.get("role"),
+        "is_approved": True,
+    }
