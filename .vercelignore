@@ -20,9 +20,6 @@ docs/
 .git/
 .gitignore
 
-# Frontend (deployed separately)
-frontend/
-
 # Environment files (use Vercel environment variables instead)
 backend/.env
 backend/.env.example
