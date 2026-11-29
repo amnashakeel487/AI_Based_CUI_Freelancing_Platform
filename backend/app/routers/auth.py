@@ -187,7 +187,7 @@ async def dev_approve_user(
     supabase: Client = Depends(get_supabase),
 ) -> dict:
     """
-    **DEVELOPMENT ONLY** - Approve a pending user account.
+    **DEVELOPMENT ONLY** - Approve a pending freelancer account.
     
     This endpoint bypasses admin approval for testing purposes.
     Remove this before deploying to production!
@@ -198,35 +198,49 @@ async def dev_approve_user(
     Returns:
         Success message with user details
     """
-    # Find user by email
-    user_response = (
-        supabase.table("users")
+    # Find user by email in profiles table
+    profile_response = (
+        supabase.table("profiles")
         .select("*")
         .eq("email", email)
         .single()
         .execute()
     )
     
-    if not user_response.data:
+    if not profile_response.data:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"User with email {email} not found",
         )
     
-    user_data = user_response.data
-    user_id = user_data["id"]
+    profile_data = profile_response.data
+    user_id = profile_data["id"]
+    role = profile_data.get("role")
     
-    # Update user approval status
-    supabase.table("users").update({
-        "is_approved": True
-    }).eq("id", user_id).execute()
-    
-    logger.info(f"DEV: Approved user {email} (ID: {user_id})")
-    
-    return {
-        "message": "User approved successfully",
-        "user_id": user_id,
-        "email": email,
-        "role": user_data.get("role"),
-        "is_approved": True,
-    }
+    # Only update approval for freelancers (clients are auto-approved)
+    if role == "freelancer":
+        # Update freelancer_profiles approval_status to "approved"
+        supabase.table("freelancer_profiles").update({
+            "approval_status": "approved"
+        }).eq("user_id", user_id).execute()
+        
+        logger.info(f"DEV: Approved freelancer {email} (ID: {user_id})")
+        
+        return {
+            "message": "Freelancer approved successfully",
+            "user_id": user_id,
+            "email": email,
+            "role": role,
+            "is_approved": True,
+            "approval_status": "approved",
+        }
+    else:
+        # Client accounts don't need approval
+        return {
+            "message": "Client accounts are automatically approved",
+            "user_id": user_id,
+            "email": email,
+            "role": role,
+            "is_approved": True,
+            "approval_status": "approved",
+        }
