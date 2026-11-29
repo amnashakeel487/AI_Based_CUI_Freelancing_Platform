@@ -47,6 +47,8 @@ git commit -m "Configure for Vercel production deployment"
 git push origin main
 ```
 
+**Note:** `.env.production` is intentionally NOT committed (it's in .gitignore). Environment variables are set in Vercel Dashboard instead, which is more secure.
+
 Vercel will automatically detect the push and redeploy.
 
 **OR** manually redeploy:
