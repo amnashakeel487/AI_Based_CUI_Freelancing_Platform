@@ -1,5 +1,7 @@
 """Projects browse, detail, save/unsave endpoints."""
+import re
 from typing import List, Optional
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from supabase import Client
@@ -144,6 +146,40 @@ async def create_project(
         }).execute()
 
     return ProjectCreateResponse(id=project_id)
+
+
+@router.post("/requirements-upload-url")
+async def get_requirements_upload_url(
+    filename: str = Query("requirements.pdf"),
+    user: CurrentUser = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """
+    Return a signed upload URL (and a download URL) for an optional
+    client project requirements document in the 'deliverables' bucket.
+    """
+    if user.role != "client":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only clients can upload project requirements.",
+        )
+
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", filename.strip()) or "requirements.pdf"
+    path = f"project-requirements/{user.user_id}/{uuid4().hex}_{safe_name}"
+    result = supabase.storage.from_("deliverables").create_signed_upload_url(path)
+
+    download_url = None
+    try:
+        signed = supabase.storage.from_("deliverables").create_signed_url(path, 60 * 60 * 24 * 30)
+        download_url = signed.get("signedURL") if isinstance(signed, dict) else None
+    except Exception:
+        download_url = None
+
+    return {
+        "upload_url": result["signedURL"],
+        "path": path,
+        "download_url": download_url,
+    }
 
 
 def _build_project_item(r: dict, skills_map: dict, proposal_counts: dict) -> ProjectListItem:

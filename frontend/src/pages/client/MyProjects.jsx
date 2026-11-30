@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import {
   Badge, Button, Card, ConfirmDialog, DemoNotice, EmptyState,
-  ErrorState, LoadingState, Pagination, StatusBadge, cn, useToast,
+  ErrorState, LoadingState, Modal, Pagination, StatusBadge, cn, useToast,
 } from '../../components/ui'
 import { getMyClientProjects, cancelProject, getCategories } from '../../services/projectsService'
 import { clearApiCache } from '../../services/api'
@@ -123,8 +123,9 @@ function StatCard({ label, value, icon: Icon, active, onClick }) {
 
 // ── Project card ──────────────────────────────────────────────────────────────
 
-function ProjectCard({ project, onCancel }) {
+function ProjectCard({ project, onCancel, onView }) {
   const canCancel = project.status === 'open'
+  const hasWorkspace = ['in_progress', 'submitted', 'completed'].includes(project.status)
 
   return (
     <Card className="flex flex-col gap-4 p-5 transition-shadow hover:shadow-md">
@@ -183,14 +184,15 @@ function ProjectCard({ project, onCancel }) {
 
       {/* Actions */}
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        <Button size="sm" variant="outline" to={
-          ['in_progress', 'submitted', 'completed'].includes(project.status)
-            ? `/client/projects/${project.id}/workspace`
-            : `/client/projects/${project.id}`
-        }>
-          {['in_progress', 'submitted', 'completed'].includes(project.status)
-            ? 'Open Workspace' : 'View'} <ArrowRight className="h-3.5 w-3.5" />
-        </Button>
+        {hasWorkspace ? (
+          <Button size="sm" variant="outline" to={`/client/projects/${project.id}/workspace`}>
+            Open Workspace <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => onView(project)}>
+            View <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        )}
         {project.proposal_count > 0 && (
           <Button size="sm" variant="ghost" to={`/client/proposals?project=${project.id}`}>
             <FileText className="h-3.5 w-3.5" /> Proposals ({project.proposal_count})
@@ -235,6 +237,7 @@ export default function MyProjects() {
   // ── cancel dialog ───────────────────────────────────────────────────────────
   const [cancelTarget, setCancelTarget] = useState(null)
   const [cancelling,   setCancelling]   = useState(false)
+  const [viewing,      setViewing]      = useState(null)
 
   // ── fetch ───────────────────────────────────────────────────────────────────
   const load = useCallback(async (params) => {
@@ -470,13 +473,87 @@ export default function MyProjects() {
 
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {allItems.map(p => (
-              <ProjectCard key={p.id} project={p} onCancel={setCancelTarget} />
+              <ProjectCard key={p.id} project={p} onCancel={setCancelTarget} onView={setViewing} />
             ))}
           </div>
 
           <Pagination page={page} pages={pages} onChange={setPage} />
         </>
       )}
+
+      {/* Project detail modal */}
+      <Modal
+        open={!!viewing}
+        onClose={() => setViewing(null)}
+        size="lg"
+        title={viewing?.title || 'Project Details'}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setViewing(null)}>Close</Button>
+            {viewing && (
+              <Button to={`/client/proposals?project=${viewing.id}`} onClick={() => setViewing(null)}>
+                View Proposals ({viewing.proposal_count ?? 0})
+              </Button>
+            )}
+          </>
+        }
+      >
+        {viewing && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn(
+                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                statusColor[viewing.status] ?? 'bg-slate-100 text-slate-600'
+              )}>
+                {statusLabel[viewing.status] ?? viewing.status}
+              </span>
+              {viewing.category && (
+                <span className="rounded-md bg-brand-pale px-2 py-0.5 text-xs font-medium text-brand">
+                  {viewing.category}
+                </span>
+              )}
+              <span className="text-xs text-muted">{viewing.project_type}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-page p-4 text-sm">
+              <div>
+                <p className="text-xs text-muted">Budget</p>
+                <p className="font-bold text-navy">{budgetRange(viewing)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Deadline</p>
+                <p className="font-bold text-navy">{viewing.deadline ? fmtDate(viewing.deadline) : 'No fixed deadline'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Proposals</p>
+                <p className="font-bold text-navy">{viewing.proposal_count ?? 0}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Type</p>
+                <p className="font-bold text-navy">{viewing.project_type || 'Fixed price'}</p>
+              </div>
+            </div>
+
+            {viewing.description && (
+              <div>
+                <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">Description</h4>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-navy">{viewing.description}</p>
+              </div>
+            )}
+
+            {viewing.skills?.length > 0 && (
+              <div>
+                <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted">Required Skills</h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {viewing.skills.map(s => (
+                    <span key={s} className="rounded-md bg-brand-pale px-2.5 py-1 text-xs font-medium text-brand">{s}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
 
       {/* Cancel confirmation dialog */}
       <ConfirmDialog

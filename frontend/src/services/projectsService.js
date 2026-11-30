@@ -65,6 +65,31 @@ export async function createProject(data) {
 }
 
 /**
+ * Upload an optional project requirements document (PDF, DOC, DOCX, TXT, or image, max 10 MB).
+ * @param {File} file
+ * @returns {Promise<{ name: string, path: string, download_url: string|null }>}
+ */
+export async function uploadProjectRequirementDoc(file) {
+  const MAX_BYTES = 10 * 1024 * 1024
+  if (file.size > MAX_BYTES) {
+    throw new Error('Requirements document must be smaller than 10 MB.')
+  }
+  const { upload_url, path, download_url } = await post(
+    `/projects/requirements-upload-url?filename=${encodeURIComponent(file.name)}`,
+    {}
+  )
+  const resp = await fetch(upload_url, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  })
+  if (!resp.ok) {
+    throw new Error('Failed to upload requirements document.')
+  }
+  return { name: file.name, path, download_url }
+}
+
+/**
  * Fetch all projects posted by the authenticated client.
  * Ownership is enforced server-side — no client_id is sent in the request.
  * @param {{ q?, status?, category?, sort?, page?, page_size? }} params

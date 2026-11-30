@@ -62,7 +62,6 @@ export const clientNav = [
 
   { id: 'hiring', label: 'Hiring', icon: Users, children: [
     { to: '/client/freelancers',         label: 'Find Freelancers',   icon: Search },
-    { to: '/client/find-users',          label: 'Find Users',         icon: Users },
     { to: '/client/proposals',           label: 'Proposals Received', icon: FileText },
     { to: '/client/hired-freelancers',   label: 'Hired Freelancers',  icon: Star },
   ]},

@@ -673,11 +673,27 @@ function ProjectDetailModal({ open, project, onClose, onApply, mySkillNames, has
           <div>
             <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted">Requirements &amp; Deliverables</h4>
             <ul className="space-y-1">
-              {project.requirements.map(r => (
-                <li key={r} className="flex items-start gap-2 text-sm text-muted">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />{r}
-                </li>
-              ))}
+              {project.requirements.map(r => {
+                const docMatch = typeof r === 'string' && r.match(/^Requirements document:\s*(.+?)\s*\((https?:\/\/.+)\)$/)
+                return (
+                  <li key={r} className="flex items-start gap-2 text-sm text-muted">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
+                    {docMatch ? (
+                      <span>
+                        Requirements document:{' '}
+                        <a
+                          href={docMatch[2]}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-brand underline hover:text-brand-dark"
+                        >
+                          {docMatch[1]}
+                        </a>
+                      </span>
+                    ) : r}
+                  </li>
+                )
+              })}
             </ul>
           </div>
         )}

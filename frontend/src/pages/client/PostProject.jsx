@@ -16,12 +16,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle, ArrowLeft, ArrowRight, Briefcase, Calendar, CheckCircle2,
-  FileText, Info, PlusCircle, Tag, Wrench, X,
+  FileText, Info, PlusCircle, Tag, Upload, Wrench, X,
 } from 'lucide-react'
 import {
   Badge, Button, Card, DemoNotice, cn, useToast,
 } from '../../components/ui'
-import { getCategories, createProject } from '../../services/projectsService'
+import { getCategories, createProject, uploadProjectRequirementDoc } from '../../services/projectsService'
 import { clearApiCache } from '../../services/api'
 
 // ── constants ─────────────────────────────────────────────────────────────────
@@ -44,6 +44,7 @@ const EMPTY_FORM = {
   title: '',
   category: '',
   description: '',
+  requirementDoc: null, // File | null
   skills: [],           // string[]
   skillInput: '',
   experience_level: 'Any level',
@@ -172,6 +173,62 @@ function Step1({ v, set, err, categories }) {
         <p className="mt-1 text-xs text-muted">
           Minimum 50 characters. {v.description.length}/50
         </p>
+      </div>
+
+      {/* Requirements Document (optional) */}
+      <div>
+        <label className="mb-1.5 block text-sm font-semibold text-navy">
+          Requirements Document
+          <span className="ml-1 font-normal text-muted">(optional)</span>
+        </label>
+        {v.requirementDoc ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-brand/30 bg-brand-pale/40 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
+                <FileText className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-navy">{v.requirementDoc.name}</p>
+                <p className="text-xs text-muted">
+                  {(v.requirementDoc.size / 1024 / 1024).toFixed(2)} MB
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => set('requirementDoc')(null)}
+              aria-label="Remove document"
+              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-white hover:text-bad"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line bg-page/60 px-4 py-5 text-center transition-colors hover:border-brand/60 hover:bg-brand-pale/30">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-pale text-brand">
+              <Upload className="h-4 w-4" />
+            </span>
+            <span className="text-xs font-semibold text-navy">
+              Click to upload requirements document
+            </span>
+            <span className="text-[11px] text-muted">
+              PDF, DOC, DOCX, TXT, or image · max 10 MB
+            </span>
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.txt,image/jpeg,image/png,image/webp"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (!file) return
+                if (file.size > 10 * 1024 * 1024) {
+                  return
+                }
+                set('requirementDoc')(file)
+              }}
+            />
+          </label>
+        )}
       </div>
     </div>
   )
@@ -422,6 +479,10 @@ function Step4({ v, onEdit }) {
           <ReviewRow label="Title" value={v.title} />
           <ReviewRow label="Category" value={v.category} />
           <ReviewRow label="Description" value={v.description} />
+          <ReviewRow
+            label="Requirements Doc"
+            value={v.requirementDoc ? v.requirementDoc.name : 'None attached'}
+          />
         </div>
 
         {/* Skills */}
@@ -541,6 +602,13 @@ export default function PostProject() {
       const reqList = [...v.requirements]
       if (v.experience_level && v.experience_level !== 'Any level') {
         reqList.unshift(`Experience level: ${v.experience_level}`)
+      }
+
+      // Upload optional requirements document if attached
+      if (v.requirementDoc) {
+        const uploaded = await uploadProjectRequirementDoc(v.requirementDoc)
+        const docRef = uploaded.download_url ? `${uploaded.name} (${uploaded.download_url})` : uploaded.name
+        reqList.push(`Requirements document: ${docRef}`)
       }
 
       const payload = {

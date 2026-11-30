@@ -22,7 +22,6 @@ import ProposalsReceived from '../pages/client/ProposalsReceived'
 import FindFreelancers from '../pages/client/FindFreelancers'
 import FreelancerPublicProfile from '../pages/client/FreelancerPublicProfile'
 import HiredFreelancers from '../pages/client/HiredFreelancers'
-import ClientFindUsers from '../pages/client/FindClientUsers'
 import ClientPublicProfile from '../pages/shared/ClientPublicProfile'
 import ClientWorkspace from '../pages/client/ClientWorkspace'
 import ClientPayments from '../pages/client/ClientPayments'
@@ -119,7 +118,6 @@ export default function AppRouter() {
         <Route path="proposals" element={<ProposalsReceived />} />
         <Route path="freelancers" element={<FindFreelancers />} />
         <Route path="freelancers/:freelancerId" element={<FreelancerPublicProfile />} />
-        <Route path="find-users" element={<ClientFindUsers />} />
         <Route path="profile/:userId" element={<ClientPublicProfile />} />
         <Route path="hired-freelancers" element={<HiredFreelancers />} />
         <Route path="projects/:projectId/workspace" element={<ClientWorkspace />} />

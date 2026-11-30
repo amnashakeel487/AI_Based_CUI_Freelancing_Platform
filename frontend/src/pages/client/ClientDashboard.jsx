@@ -1,85 +1,31 @@
 /**
  * Client Dashboard — /client/dashboard
  *
- * Data sources:
- *   - Greeting / name: live from AuthContext
- *   - Statistics, projects, proposals, activity: clearly-labeled demo data
- *     (no client-specific backend endpoints exist yet; structure matches future API shape)
+ * Loads live data from:
+ *   - AuthContext (user name)
+ *   - GET /projects/mine (projects + counts)
+ *   - GET /bids/for-client (proposals received)
+ *   - GET /client/hired-freelancers/ (hired freelancers count)
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, Briefcase, Calendar, CheckCircle2, Clock,
-  FileText, MessageSquare, PlusCircle, Search, Star,
-  TrendingUp, UserCheck, Users, Zap,
+  ArrowRight, Briefcase, Calendar, Clock,
+  FileText, MessageSquare, PlusCircle, Search,
+  TrendingUp, UserCheck,
 } from 'lucide-react'
 import {
-  Badge, Button, Card, DemoNotice, StatusBadge, cn,
+  Button, Card, StatusBadge, cn,
 } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
-
-// ── Demo data ─────────────────────────────────────────────────────────────────
-// Clearly labeled as demo. Replace with real API calls when client endpoints exist.
-
-const DEMO_STATS = [
-  { label: 'Total Projects',      value: '4',  icon: Briefcase,  tone: 'blue'   },
-  { label: 'Active Projects',     value: '2',  icon: TrendingUp, tone: 'green'  },
-  { label: 'Proposals Received',  value: '11', icon: FileText,   tone: 'orange' },
-  { label: 'Hired Freelancers',   value: '3',  icon: UserCheck,  tone: 'purple' },
-]
-
-const DEMO_PROJECTS = [
-  {
-    id: 'p1', title: 'Society Event Registration Website',
-    category: 'Web Development', budget: 'PKR 25,000–35,000',
-    status: 'open', proposals: 5,
-    deadline: '2026-11-30', postedDate: '2026-10-20',
-  },
-  {
-    id: 'p2', title: 'Mobile App UI Redesign',
-    category: 'UI/UX Design', budget: 'PKR 15,000–20,000',
-    status: 'in progress', proposals: 4,
-    deadline: '2026-12-15', postedDate: '2026-10-14',
-  },
-  {
-    id: 'p3', title: 'Campus Promo Video Editing',
-    category: 'Media', budget: 'PKR 12,000–18,000',
-    status: 'completed', proposals: 2,
-    deadline: '2026-10-10', postedDate: '2026-09-25',
-  },
-]
-
-const DEMO_PROPOSALS = [
-  {
-    id: 'b1', freelancer: 'Ali Hassan', skills: ['React', 'Tailwind'],
-    project: 'Society Event Registration Website',
-    amount: 'PKR 28,000', date: '2026-10-22', status: 'pending',
-  },
-  {
-    id: 'b2', freelancer: 'Sara Malik', skills: ['Figma', 'UI Design'],
-    project: 'Mobile App UI Redesign',
-    amount: 'PKR 17,500', date: '2026-10-21', status: 'accepted',
-  },
-  {
-    id: 'b3', freelancer: 'Usman Khan', skills: ['Video Editing', 'After Effects'],
-    project: 'Campus Promo Video Editing',
-    amount: 'PKR 14,000', date: '2026-10-18', status: 'pending',
-  },
-]
-
-const DEMO_ACTIVITY = [
-  { icon: FileText,     text: 'New proposal received for "Society Event Registration Website"', time: '2 hours ago',    tone: 'blue'   },
-  { icon: CheckCircle2, text: '"Campus Promo Video Editing" marked as completed',               time: '1 day ago',     tone: 'green'  },
-  { icon: UserCheck,    text: 'Sara Malik hired for "Mobile App UI Redesign"',                  time: '3 days ago',    tone: 'green'  },
-  { icon: FileText,     text: 'Work submitted for review on "Mobile App UI Redesign"',          time: '4 days ago',    tone: 'orange' },
-  { icon: MessageSquare,text: 'New message from Ali Hassan',                                    time: '5 days ago',    tone: 'blue'   },
-]
+import { getMyClientProjects } from '../../services/projectsService'
+import { getHiredFreelancers, getProposalsForClient } from '../../services/bidsService'
 
 const QUICK_ACTIONS = [
-  { icon: PlusCircle,   label: 'Post a Project',      to: '/client/projects/post', desc: 'Create a new project listing' },
-  { icon: Search,       label: 'Find Freelancers',     to: '/client/projects',      desc: 'Browse available talent' },
-  { icon: FileText,     label: 'Review Proposals',     to: '/client/proposals',     desc: 'See all received proposals' },
-  { icon: MessageSquare,label: 'Open Messages',        to: '/client/messages',      desc: 'Chat with your freelancers' },
+  { icon: PlusCircle,   label: 'Post a Project',   to: '/client/projects/post', desc: 'Create a new project listing' },
+  { icon: Search,       label: 'Find Freelancers', to: '/client/freelancers',   desc: 'Browse available talent' },
+  { icon: FileText,     label: 'Review Proposals', to: '/client/proposals',     desc: 'See all received proposals' },
+  { icon: MessageSquare,label: 'Open Messages',    to: '/client/messages',      desc: 'Chat with your freelancers' },
 ]
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -87,6 +33,16 @@ const QUICK_ACTIONS = [
 function fmt(dateStr) {
   if (!dateStr) return '—'
   return new Date(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function formatBudget(p) {
+  const min = p.budget_min
+  const max = p.budget
+  if (min && max && min !== max) {
+    return `PKR ${Number(min).toLocaleString('en-PK')}–${Number(max).toLocaleString('en-PK')}`
+  }
+  if (max) return `PKR ${Number(max).toLocaleString('en-PK')}`
+  return 'Budget TBD'
 }
 
 function StatBlock({ label, value, icon: Icon, tone }) {
@@ -134,8 +90,82 @@ export default function ClientDashboard() {
     return 'Good evening'
   }, [])
 
-  // TODO: Replace DEMO_STATS, DEMO_PROJECTS, DEMO_PROPOSALS, DEMO_ACTIVITY 
-  // with real API calls to backend endpoints when client-specific stats endpoints are built
+  const [loading, setLoading]     = useState(true)
+  const [projects, setProjects]   = useState([])
+  const [totalProjects, setTotalProjects] = useState(0)
+  const [proposals, setProposals] = useState([])
+  const [totalProposals, setTotalProposals] = useState(0)
+  const [totalHired, setTotalHired] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+
+    Promise.allSettled([
+      getMyClientProjects({ page_size: 50 }),
+      getProposalsForClient({ page_size: 50 }),
+      getHiredFreelancers({ page_size: 50 }),
+    ]).then(([projRes, propRes, hiredRes]) => {
+      if (!active) return
+
+      if (projRes.status === 'fulfilled' && projRes.value) {
+        const items = projRes.value.items || []
+        setProjects(items)
+        setTotalProjects(projRes.value.total ?? items.length)
+      }
+      if (propRes.status === 'fulfilled' && propRes.value) {
+        const items = propRes.value.items || []
+        setProposals(items)
+        setTotalProposals(propRes.value.total ?? items.length)
+      }
+      if (hiredRes.status === 'fulfilled' && hiredRes.value) {
+        const items = hiredRes.value.items || []
+        setTotalHired(hiredRes.value.total ?? items.length)
+      }
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+
+    return () => { active = false }
+  }, [])
+
+  const activeProjectsCount = useMemo(
+    () => projects.filter((p) => ['open', 'in_progress', 'in progress', 'submitted'].includes(p.status)).length,
+    [projects]
+  )
+
+  const stats = [
+    { label: 'Total Projects',     value: loading ? '—' : String(totalProjects),       icon: Briefcase,  tone: 'blue'   },
+    { label: 'Active Projects',    value: loading ? '—' : String(activeProjectsCount), icon: TrendingUp, tone: 'green'  },
+    { label: 'Proposals Received', value: loading ? '—' : String(totalProposals),      icon: FileText,   tone: 'orange' },
+    { label: 'Hired Freelancers',  value: loading ? '—' : String(totalHired),          icon: UserCheck,  tone: 'purple' },
+  ]
+
+  const recentProjects  = projects.slice(0, 3)
+  const recentProposals = proposals.slice(0, 3)
+
+  const recentActivity = useMemo(() => {
+    const events = []
+    for (const b of proposals.slice(0, 3)) {
+      events.push({
+        icon: b.status === 'accepted' ? UserCheck : FileText,
+        text: b.status === 'accepted'
+          ? `${b.freelancer_name || 'Freelancer'} hired for "${b.project_title || 'Project'}"`
+          : `Proposal from ${b.freelancer_name || 'Freelancer'} for "${b.project_title || 'Project'}"`,
+        time: fmt(b.created_at),
+        tone: b.status === 'accepted' ? 'green' : 'blue',
+      })
+    }
+    for (const p of projects.slice(0, 2)) {
+      events.push({
+        icon: Briefcase,
+        text: `Project "${p.title}" (${p.status})`,
+        time: p.deadline ? `Due ${fmt(p.deadline)}` : 'Open listing',
+        tone: p.status === 'completed' ? 'green' : 'orange',
+      })
+    }
+    return events.slice(0, 5)
+  }, [proposals, projects])
 
   return (
     <div className="space-y-8 animate-rise">
@@ -154,7 +184,7 @@ export default function ClientDashboard() {
           <Button to="/client/projects/post" size="md">
             <PlusCircle className="h-4 w-4" /> Post a Project
           </Button>
-          <Button to="/client/projects" size="md" variant="outline">
+          <Button to="/client/freelancers" size="md" variant="outline">
             <Search className="h-4 w-4" /> Find Freelancers
           </Button>
         </div>
@@ -162,7 +192,7 @@ export default function ClientDashboard() {
 
       {/* ── Statistics ─────────────────────────────────── */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {DEMO_STATS.map((s) => <StatBlock key={s.label} {...s} />)}
+        {stats.map((s) => <StatBlock key={s.label} {...s} />)}
       </div>
 
       {/* ── Main content grid ──────────────────────────── */}
@@ -174,36 +204,56 @@ export default function ClientDashboard() {
           {/* Recent Projects */}
           <Card className="overflow-hidden p-5">
             <SectionHead title="My Recent Projects" to="/client/projects" />
-            <div className="space-y-3">
-              {DEMO_PROJECTS.map((p) => (
-                <div key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-page px-4 py-3 transition-colors hover:border-brand/40">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-navy">{p.title}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                      <span className="rounded-md bg-brand-pale px-1.5 py-0.5 text-[11px] font-medium text-brand">
-                        {p.category}
-                      </span>
-                      <span>{p.budget}</span>
-                      <span className="flex items-center gap-0.5">
-                        <FileText className="h-3 w-3" />{p.proposals} proposals
-                      </span>
-                      {p.deadline && (
+            {loading ? (
+              <div className="space-y-3">
+                {[0, 1].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-100" />)}
+              </div>
+            ) : recentProjects.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-line bg-page px-4 py-8 text-center">
+                <p className="text-sm font-semibold text-navy">No projects posted yet</p>
+                <p className="mt-1 text-xs text-muted">Post your first project to start receiving proposals from CUI freelancers.</p>
+                <Button to="/client/projects/post" size="sm" className="mt-3">
+                  <PlusCircle className="h-3.5 w-3.5" /> Post a Project
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentProjects.map((p) => (
+                  <div key={p.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-page px-4 py-3 transition-colors hover:border-brand/40">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-navy">{p.title}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        {p.category && (
+                          <span className="rounded-md bg-brand-pale px-1.5 py-0.5 text-[11px] font-medium text-brand">
+                            {p.category}
+                          </span>
+                        )}
+                        <span>{formatBudget(p)}</span>
                         <span className="flex items-center gap-0.5">
-                          <Calendar className="h-3 w-3" />{fmt(p.deadline)}
+                          <FileText className="h-3 w-3" />{p.proposal_count ?? 0} proposals
                         </span>
-                      )}
+                        {p.deadline && (
+                          <span className="flex items-center gap-0.5">
+                            <Calendar className="h-3 w-3" />{fmt(p.deadline)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={p.status} />
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        to={['in_progress', 'submitted'].includes(p.status) ? `/client/projects/${p.id}/workspace` : '/client/projects'}
+                      >
+                        View
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <StatusBadge status={p.status} />
-                    <Button size="sm" variant="outline" to={`/client/projects/${p.id}`}>
-                      View
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
             <div className="mt-4 border-t border-line pt-4 text-center">
               <Button variant="ghost" size="sm" to="/client/projects">
                 View All Projects <ArrowRight className="h-3.5 w-3.5" />
@@ -214,35 +264,50 @@ export default function ClientDashboard() {
           {/* Recent Proposals */}
           <Card className="overflow-hidden p-5">
             <SectionHead title="Recent Proposals" to="/client/proposals" />
-            <div className="space-y-3">
-              {DEMO_PROPOSALS.map((b) => (
-                <div key={b.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line bg-page px-4 py-3 transition-colors hover:border-brand/40">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">
-                        {b.freelancer.charAt(0)}
-                      </span>
-                      <p className="font-semibold text-navy">{b.freelancer}</p>
+            {loading ? (
+              <div className="space-y-3">
+                {[0, 1].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-100" />)}
+              </div>
+            ) : recentProposals.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-line bg-page px-4 py-8 text-center">
+                <p className="text-sm font-semibold text-navy">No proposals received yet</p>
+                <p className="mt-1 text-xs text-muted">Proposals from freelancers on your projects will appear here.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentProposals.map((b) => (
+                  <div key={b.id}
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line bg-page px-4 py-3 transition-colors hover:border-brand/40">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">
+                          {(b.freelancer_name || 'F').charAt(0).toUpperCase()}
+                        </span>
+                        <p className="font-semibold text-navy">{b.freelancer_name || 'Freelancer'}</p>
+                      </div>
+                      <p className="mt-1.5 text-xs text-muted">
+                        <span className="font-medium text-navy">{b.project_title || 'Project'}</span>
+                      </p>
+                      {Array.isArray(b.freelancer_skills) && b.freelancer_skills.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {b.freelancer_skills.slice(0, 4).map((s) => (
+                            <span key={s} className="rounded-md bg-brand-pale px-1.5 py-0.5 text-[11px] font-medium text-brand">{s}</span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <p className="mt-1.5 text-xs text-muted">
-                      <span className="font-medium text-navy">{b.project}</span>
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {b.skills.map(s => (
-                        <span key={s} className="rounded-md bg-brand-pale px-1.5 py-0.5 text-[11px] font-medium text-brand">{s}</span>
-                      ))}
+                    <div className="flex flex-col items-end gap-2">
+                      <StatusBadge status={b.status} />
+                      <p className="text-sm font-extrabold text-navy">
+                        PKR {Number(b.amount || 0).toLocaleString('en-PK')}
+                      </p>
+                      <p className="text-[11px] text-muted">{fmt(b.created_at)}</p>
+                      <Button size="sm" variant="outline" to="/client/proposals">View</Button>
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <StatusBadge status={b.status} />
-                    <p className="text-sm font-extrabold text-navy">{b.amount}</p>
-                    <p className="text-[11px] text-muted">{fmt(b.date)}</p>
-                    <Button size="sm" variant="outline" to={`/client/proposals/${b.id}`}>View</Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
             <div className="mt-4 border-t border-line pt-4 text-center">
               <Button variant="ghost" size="sm" to="/client/proposals">
                 View All Proposals <ArrowRight className="h-3.5 w-3.5" />
@@ -257,36 +322,43 @@ export default function ClientDashboard() {
           {/* Recent Activity */}
           <Card className="p-5">
             <SectionHead title="Recent Activity" />
-            <ol className="space-y-4">
-              {DEMO_ACTIVITY.map((a, i) => {
-                const Icon = a.icon
-                const toneMap = {
-                  blue:   'bg-brand-pale text-brand',
-                  green:  'bg-emerald-50 text-emerald-600',
-                  orange: 'bg-amber-50 text-amber-600',
-                }
-                return (
-                  <li key={i} className="relative flex gap-3">
-                    {/* timeline line */}
-                    {i < DEMO_ACTIVITY.length - 1 && (
-                      <span className="absolute left-4 top-8 h-full w-px bg-line" aria-hidden />
-                    )}
-                    <span className={cn(
-                      'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-                      toneMap[a.tone]
-                    )}>
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 pt-0.5">
-                      <p className="text-sm text-navy">{a.text}</p>
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
-                        <Clock className="h-3 w-3" />{a.time}
-                      </p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
+            {loading ? (
+              <div className="space-y-3">
+                {[0, 1].map((i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-slate-100" />)}
+              </div>
+            ) : recentActivity.length === 0 ? (
+              <p className="py-4 text-center text-xs text-muted">No recent activity yet.</p>
+            ) : (
+              <ol className="space-y-4">
+                {recentActivity.map((a, i) => {
+                  const Icon = a.icon
+                  const toneMap = {
+                    blue:   'bg-brand-pale text-brand',
+                    green:  'bg-emerald-50 text-emerald-600',
+                    orange: 'bg-amber-50 text-amber-600',
+                  }
+                  return (
+                    <li key={i} className="relative flex gap-3">
+                      {i < recentActivity.length - 1 && (
+                        <span className="absolute left-4 top-8 h-full w-px bg-line" aria-hidden />
+                      )}
+                      <span className={cn(
+                        'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+                        toneMap[a.tone]
+                      )}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 pt-0.5">
+                        <p className="text-sm text-navy">{a.text}</p>
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                          <Clock className="h-3 w-3" />{a.time}
+                        </p>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
           </Card>
 
           {/* Quick Actions */}
