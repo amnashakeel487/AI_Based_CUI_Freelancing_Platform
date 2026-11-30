@@ -251,14 +251,14 @@ export default function ClientAuth() {
 
               <div className="mb-4">
                 <label htmlFor="ca-email" className="block text-[13.5px] font-semibold mb-1.5 text-[#0B2347]">
-                  COMSATS email
+                  Email
                 </label>
                 <div className="relative flex items-center">
                   <Mail size={17} color="#7A8BA6" strokeWidth={1.8} className="pointer-events-none absolute left-3.5" aria-hidden="true" />
                   <input
                     id="ca-email"
                     type="email"
-                    placeholder="name@cuivehari.edu.pk"
+                    placeholder="you@example.com"
                     value={form.email}
                     onChange={handleChange('email')}
                     className="w-full h-[46px] rounded-[12px] border-[1.5px] border-[#D5DFEE] bg-[#F7F9FD] pl-10 pr-3.5 text-[14.5px] font-medium text-[#0B2347] placeholder:text-[#8FA3C4] outline-none transition-all focus:border-[#1560E6] focus:bg-white focus:shadow-[0_0_0_4px_rgba(21,96,230,0.12)]"
@@ -266,7 +266,7 @@ export default function ClientAuth() {
                 </div>
               </div>
 
-              <div className="mb-3">
+              <div className="mb-5">
                 <label htmlFor="ca-pw" className="block text-[13.5px] font-semibold mb-1.5 text-[#0B2347]">
                   Password
                 </label>
@@ -291,13 +291,8 @@ export default function ClientAuth() {
                 </div>
               </div>
 
-              {tab === 'register' ? (
-                <p className="flex items-center gap-1.5 m-0 mb-5 text-[12px] text-[#5B6B82]">
-                  <Info size={14} className="shrink-0 text-[#7A8BA6]" aria-hidden="true" />
-                  A COMSATS email is required to join.
-                </p>
-              ) : (
-                <div className="flex justify-end mb-5">
+              {tab === 'login' && (
+                <div className="flex justify-end -mt-2 mb-5">
                   <Link to="/forgot-password" className="text-[13px] font-semibold text-[#1560E6] no-underline hover:underline">
                     Forgot password?
                   </Link>

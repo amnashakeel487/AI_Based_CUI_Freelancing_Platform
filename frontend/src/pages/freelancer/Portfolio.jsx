@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   AlertCircle, BookOpen, Calendar, Code2, ExternalLink,
   FolderKanban, Github, Globe, Layers, Lightbulb, Pencil,
@@ -279,13 +279,13 @@ function ProjectFormModal({ open, onClose, onSave, initial, saving }) {
   const [preview, setPreview] = useState(null)
 
   // Seed from initial when modal opens
-  useMemo(() => {
+  useEffect(() => {
     if (open) {
       setForm(initial ? toForm(initial) : BLANK_FORM)
       setErr({})
       setPreview(initial?.image_url || null)
     }
-  }, [open])
+  }, [open, initial])
 
   const set = k => e => setForm(f => ({
     ...f,
@@ -327,13 +327,13 @@ function ProjectFormModal({ open, onClose, onSave, initial, saving }) {
   }
 
   const inputCls = hasErr => cn(
-    'h-10 w-full rounded-lg border bg-white px-3 text-sm text-navy placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-brand/20',
+    'h-10 w-full rounded-lg border bg-white px-3.5 text-sm text-navy placeholder:text-slate-400 transition-all focus:outline-none focus:ring-2 focus:ring-brand/20',
     hasErr ? 'border-bad focus:border-bad' : 'border-line focus:border-brand'
   )
 
   const ErrMsg = ({ field }) => err[field] ? (
-    <p className="flex items-center gap-1 text-xs text-bad mt-1">
-      <AlertCircle className="h-3.5 w-3.5" />{err[field]}
+    <p className="mt-1 flex items-center gap-1 text-xs text-bad">
+      <AlertCircle className="h-3.5 w-3.5 shrink-0" />{err[field]}
     </p>
   ) : null
 
@@ -341,36 +341,43 @@ function ProjectFormModal({ open, onClose, onSave, initial, saving }) {
     <Modal
       open={open}
       onClose={onClose}
-      title={initial ? 'Edit Project' : 'Add Project'}
+      size="lg"
+      title={initial ? 'Edit Project' : 'Add New Project'}
+      subtitle="Showcase your work with clear details, technologies, and links."
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="submit" form="portfolio-form" loading={saving}>
             {initial ? 'Save Changes' : 'Save Project'}
           </Button>
         </>
       }
     >
-      <form id="portfolio-form" onSubmit={submit} noValidate className="space-y-4">
+      <form id="portfolio-form" onSubmit={submit} noValidate className="space-y-5">
 
         {/* Cover image */}
         <div className="space-y-1.5">
           <label className="block text-sm font-semibold text-navy">Cover image</label>
           <label className={cn(
-            'flex h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed transition-colors overflow-hidden',
-            preview ? 'border-brand' : 'border-line hover:border-brand/50 hover:bg-brand-pale/30'
+            'flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed bg-page/60 transition-colors overflow-hidden',
+            preview ? 'border-brand' : 'border-line hover:border-brand/60 hover:bg-brand-pale/40'
           )}>
             {preview ? (
               <div className="relative h-full w-full">
                 <img src={preview} alt="Preview" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 flex items-center justify-center bg-navy/50 opacity-0 hover:opacity-100 transition-opacity">
-                  <span className="text-xs font-semibold text-white">Change image</span>
+                <div className="absolute inset-0 flex items-center justify-center bg-navy/55 opacity-0 transition-opacity hover:opacity-100">
+                  <span className="rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-navy shadow-sm">Change image</span>
                 </div>
               </div>
             ) : (
               <>
-                <Upload className="h-5 w-5 text-muted" />
-                <span className="text-xs text-muted">Click to upload JPEG, PNG, or WebP · max 5 MB</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-pale text-brand">
+                  <Upload className="h-4 w-4" />
+                </span>
+                <div className="text-center">
+                  <span className="block text-xs font-semibold text-navy">Click to upload cover image</span>
+                  <span className="block text-[11px] text-muted">JPEG, PNG, or WebP · max 5 MB</span>
+                </div>
               </>
             )}
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={handleImagePick} />
@@ -378,29 +385,30 @@ function ProjectFormModal({ open, onClose, onSave, initial, saving }) {
           <ErrMsg field="image" />
         </div>
 
-        {/* Title */}
-        <div className="space-y-1">
-          <label className="block text-sm font-semibold text-navy">
-            Project title <span className="text-bad">*</span>
-          </label>
-          <input value={form.title} onChange={set('title')} placeholder="e.g. E-Commerce Website" className={inputCls(!!err.title)} />
-          <ErrMsg field="title" />
-        </div>
+        {/* Title & Category */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label className="block text-sm font-semibold text-navy">
+              Project title <span className="text-bad">*</span>
+            </label>
+            <input value={form.title} onChange={set('title')} placeholder="e.g. E-Commerce Website" className={inputCls(!!err.title)} />
+            <ErrMsg field="title" />
+          </div>
 
-        {/* Category */}
-        <div className="space-y-1">
-          <label className="block text-sm font-semibold text-navy">
-            Category <span className="text-bad">*</span>
-          </label>
-          <select value={form.category} onChange={set('category')} className={inputCls(!!err.category)}>
-            <option value="">Select category…</option>
-            {CATEGORIES.filter(c => c !== 'All').map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <ErrMsg field="category" />
+          <div className="space-y-1.5">
+            <label className="block text-sm font-semibold text-navy">
+              Category <span className="text-bad">*</span>
+            </label>
+            <select value={form.category} onChange={set('category')} className={inputCls(!!err.category)}>
+              <option value="">Select category…</option>
+              {CATEGORIES.filter(c => c !== 'All').map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <ErrMsg field="category" />
+          </div>
         </div>
 
         {/* Short description */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label className="block text-sm font-semibold text-navy">
             Short description <span className="text-bad">*</span>
           </label>
@@ -409,49 +417,49 @@ function ProjectFormModal({ open, onClose, onSave, initial, saving }) {
             onChange={set('description')}
             rows={2}
             placeholder="2–3 sentence summary of the project…"
-            className={cn(inputCls(!!err.description), 'h-auto py-2')}
+            className={cn(inputCls(!!err.description), 'h-auto py-2.5 leading-relaxed')}
           />
           <ErrMsg field="description" />
         </div>
 
         {/* Detailed description */}
-        <div className="space-y-1">
-          <label className="block text-sm font-semibold text-navy">Detailed description (optional)</label>
+        <div className="space-y-1.5">
+          <label className="block text-sm font-semibold text-navy">Detailed description <span className="font-normal text-muted">(optional)</span></label>
           <textarea
             value={form.detailed_description}
             onChange={set('detailed_description')}
             rows={3}
             placeholder="Describe the challenges, your approach, and results…"
-            className={cn(inputCls(false), 'h-auto py-2')}
+            className={cn(inputCls(false), 'h-auto py-2.5 leading-relaxed')}
           />
         </div>
 
         {/* Technologies */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label className="block text-sm font-semibold text-navy">Technologies used</label>
           <input
             value={form.tech_input}
             onChange={set('tech_input')}
-            placeholder="React, Python, PostgreSQL  (comma-separated)"
+            placeholder="React, Python, PostgreSQL (comma-separated)"
             className={inputCls(false)}
           />
           {form.tech_input && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {techFromInput(form.tech_input).map(t => (
-                <span key={t} className="rounded-full bg-brand-pale px-2.5 py-0.5 text-xs font-medium text-brand">{t}</span>
+                <span key={t} className="rounded-full bg-brand-pale px-2.5 py-0.5 text-xs font-semibold text-brand">{t}</span>
               ))}
             </div>
           )}
         </div>
 
         {/* URLs */}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
             <label className="block text-sm font-semibold text-navy">Live project URL</label>
             <input value={form.link} onChange={set('link')} placeholder="https://…" className={inputCls(!!err.link)} />
             <ErrMsg field="link" />
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <label className="block text-sm font-semibold text-navy">GitHub repository</label>
             <input value={form.github_url} onChange={set('github_url')} placeholder="https://github.com/…" className={inputCls(!!err.github_url)} />
             <ErrMsg field="github_url" />
@@ -459,14 +467,14 @@ function ProjectFormModal({ open, onClose, onSave, initial, saving }) {
         </div>
 
         {/* Completion date */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label className="block text-sm font-semibold text-navy">Completion date</label>
           <input type="month" value={form.completion_date} onChange={set('completion_date')} className={inputCls(false)} />
         </div>
 
         {/* Featured */}
-        <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 hover:bg-brand-pale/40 transition-colors">
-          <input type="checkbox" checked={form.featured} onChange={set('featured')} className="h-4 w-4 rounded border-line text-brand focus:ring-brand" />
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-page/50 p-3.5 transition-colors hover:border-brand/40 hover:bg-brand-pale/30">
+          <input type="checkbox" checked={form.featured} onChange={set('featured')} className="h-4 w-4 rounded border-line accent-brand focus:ring-brand" />
           <div>
             <p className="text-sm font-semibold text-navy">Mark as featured</p>
             <p className="text-xs text-muted">Featured projects are highlighted in your portfolio.</p>
