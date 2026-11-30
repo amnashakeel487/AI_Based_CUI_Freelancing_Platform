@@ -57,8 +57,10 @@ export default function AppRouter() {
         <Route path="/" element={<Landing />} />
       </Route>
 
-      {/* Standalone full-page login */}
+      {/* Standalone full-page auth pages */}
       <Route path="/login" element={<Login />} />
+      <Route path="/role" element={<RoleSelection />} />
+      <Route path="/client/auth" element={<ClientAuth />} />
 
       {/* Auth — narrow layout */}
       <Route element={<AuthLayout />}>
@@ -69,10 +71,8 @@ export default function AppRouter() {
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
 
-      {/* Auth — wide layout (role selection + onboarding) */}
+      {/* Auth — wide layout (onboarding) */}
       <Route element={<AuthLayout wide />}>
-        <Route path="/role" element={<RoleSelection />} />
-        <Route path="/client/auth" element={<ClientAuth />} />
         <Route path="/onboarding/freelancer" element={<RequireAuth requireRole="freelancer"><FreelancerOnboarding /></RequireAuth>} />
         <Route path="/onboarding/client" element={<RequireAuth requireRole="client"><ClientOnboarding /></RequireAuth>} />
       </Route>
