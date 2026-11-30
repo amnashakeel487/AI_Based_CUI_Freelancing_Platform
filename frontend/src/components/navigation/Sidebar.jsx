@@ -78,17 +78,27 @@ export default function Sidebar({ items, open, onClose }) {
                 >
                   <div className="overflow-hidden">
                     <div className="ml-3 space-y-0.5 border-l border-white/10 py-1 pl-3">
-                      {item.children.map(({ to, label, icon: Icon }) => (
-                        <NavLink key={to} to={to} onClick={onClose} end={false}
-                          className={({ isActive }) => cn(
-                            'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                            isRouteActive(pathname, to)
-                              ? 'bg-brand-pale text-brand'
-                              : 'text-slate-300 hover:bg-navy-700 hover:text-white'
-                          )}>
-                          <Icon className="h-4 w-4 shrink-0" />{label}
-                        </NavLink>
-                      ))}
+                      {item.children.map(({ to, label, icon: Icon }) => {
+                        const isChildActive =
+                          isRouteActive(pathname, to) &&
+                          !item.children.some(
+                            (other) =>
+                              other.to !== to &&
+                              other.to.length > to.length &&
+                              isRouteActive(pathname, other.to)
+                          )
+                        return (
+                          <NavLink key={to} to={to} onClick={onClose} end={false}
+                            className={cn(
+                              'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                              isChildActive
+                                ? 'bg-brand-pale text-brand'
+                                : 'text-slate-300 hover:bg-navy-700 hover:text-white'
+                            )}>
+                            <Icon className="h-4 w-4 shrink-0" />{label}
+                          </NavLink>
+                        )
+                      })}
                     </div>
                   </div>
                 </div>
