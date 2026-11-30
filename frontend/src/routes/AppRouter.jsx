@@ -57,9 +57,11 @@ export default function AppRouter() {
         <Route path="/" element={<Landing />} />
       </Route>
 
+      {/* Standalone full-page login */}
+      <Route path="/login" element={<Login />} />
+
       {/* Auth — narrow layout */}
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<Login />} />
         <Route path="/register/freelancer" element={<FreelancerRegister />} />
         <Route path="/register/client" element={<ClientRegister />} />
         <Route path="/verify-email" element={<EmailVerification />} />
