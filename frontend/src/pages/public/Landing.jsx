@@ -48,75 +48,133 @@ export default function Landing() {
   return (
     <>
       {/* ═══ HERO ═══════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-navy">
+      <section className="relative overflow-hidden bg-[#0E2A50] text-white">
+        {/* subtle grid pattern */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px)',
+            backgroundSize: '56px 56px',
+            WebkitMaskImage: 'radial-gradient(ellipse at 70% 40%, #000 0%, transparent 70%)',
+            maskImage: 'radial-gradient(ellipse at 70% 40%, #000 0%, transparent 70%)',
+          }}
+        />
         {/* decorative glows */}
-        <div aria-hidden className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-brand/25 blur-3xl" />
-        <div aria-hidden className="absolute -right-24 top-16 h-72 w-72 rounded-full bg-brand/15 blur-3xl" />
-        <div aria-hidden className="absolute bottom-0 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-brand/10 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -top-[120px] -right-[140px] h-[640px] w-[640px] rounded-full bg-[#1560E6] opacity-30 blur-[120px]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-[200px] -left-[120px] h-[480px] w-[480px] rounded-full bg-[#1560E6] opacity-[0.16] blur-[110px]" />
 
-        {/* min-height = full viewport minus the 4rem (64px) sticky navbar */}
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6
-                        min-h-[calc(100svh-4rem)] py-12 lg:grid-cols-2 lg:py-0">
+        <div className="relative z-10 mx-auto grid max-w-[1240px] items-center gap-10 lg:gap-14 px-4 sm:px-8 min-h-[calc(100svh-72px)] py-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:py-12">
           <div className="animate-rise">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
-              <ShieldCheck className="h-3.5 w-3.5 text-brand" /> Built for the COMSATS community
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.08] px-3.5 py-1.5 text-[13px] font-semibold text-[#D5E4FF]">
+              <ShieldCheck className="h-4 w-4 text-[#7DB2FF]" aria-hidden="true" />
+              Built for the COMSATS community
             </span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl">
+            <h1 className="mt-6 text-[40px] sm:text-[54px] xl:text-[62px] font-extrabold leading-[1.05] tracking-[-0.035em] text-white">
               Turn Your Skills Into{' '}
-              <span className="bg-gradient-to-r from-brand to-blue-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#5AA2FF] to-[#2F7BFF] bg-clip-text text-transparent">
                 Real Opportunities
               </span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-300">
+            <p className="mt-5 max-w-[540px] text-[16.5px] sm:text-[18px] leading-[1.65] text-[#B9C8E0]">
               Connect with talented COMSATS students, discover exciting projects, and grow your
               professional journey with an AI-powered freelancing platform built for collaboration and success.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" to="/register/freelancer">Join as a Freelancer<ArrowRightInline /></Button>
-              <Button size="lg" variant="outline-white" to="/role">Explore Projects</Button>
+            <div className="mt-8 flex flex-wrap gap-3.5">
+              <Button
+                size="lg"
+                to="/register/freelancer"
+                className="h-[52px] rounded-[14px] bg-[#1560E6] px-7 text-[15.5px] font-bold shadow-[0_14px_28px_-8px_rgba(21,96,230,0.7)] hover:bg-[#2A72F0]"
+              >
+                Join as a Freelancer<ArrowRightInline />
+              </Button>
+              <Button
+                size="lg"
+                variant="outline-white"
+                to="/role"
+                className="h-[52px] rounded-[14px] border-[1.5px] border-white/[0.28] bg-white/[0.06] px-7 text-[15.5px] font-bold hover:bg-white/[0.14]"
+              >
+                Explore Projects
+              </Button>
             </div>
-            <p className="mt-4 text-sm text-slate-400">
+            <p className="mt-6 text-[14.5px] text-[#A9BAD6]">
               Looking to hire?{' '}
-              <a href="#clients" onClick={(e) => { e.preventDefault(); document.getElementById('clients')?.scrollIntoView({ behavior: 'smooth' }) }}
-                className="font-semibold text-brand hover:underline">Find skilled freelancers →</a>
+              <a
+                href="#clients"
+                onClick={(e) => { e.preventDefault(); document.getElementById('clients')?.scrollIntoView({ behavior: 'smooth' }) }}
+                className="font-bold text-[#6FB0FF] hover:underline"
+              >
+                Find skilled freelancers →
+              </a>
             </p>
           </div>
 
           {/* Layered product preview */}
-          <div className="relative mx-auto w-full max-w-lg animate-rise">
-            <div className="absolute -right-3 -top-4 z-10 rotate-2 rounded-xl border border-line bg-white px-3 py-2 text-xs font-semibold text-navy shadow-lg">
-              <Sparkles className="mr-1 inline h-3.5 w-3.5 text-brand" />92% skill match
+          <div className="relative mx-auto w-full max-w-[520px] py-6 lg:pl-5 animate-rise">
+            <div className="absolute right-1 lg:-right-3.5 top-0 z-10 flex items-center gap-2 rotate-[3deg] rounded-[14px] bg-white px-4 py-2.5 text-[13.5px] font-bold text-[#0B2347] shadow-[0_18px_36px_-12px_rgba(0,0,0,0.5)]">
+              <Sparkles className="h-4 w-4 text-[#1560E6]" aria-hidden="true" />
+              92% skill match
             </div>
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-[0_24px_70px_rgba(16,43,82,.2)]">
+
+            <div className="rounded-[26px] bg-white p-5 sm:p-6 text-[#0B2347] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] lg:rotate-[1.2deg]">
               <div className="mb-4 flex items-center justify-between">
-                <p className="text-sm font-bold text-navy">AI Recommended for you</p>
-                <Badge tone="blue">Preview</Badge>
+                <p className="text-[16.5px] font-extrabold tracking-[-0.01em] text-[#0B2347]">AI Recommended for you</p>
+                <span className="rounded-full bg-[#EAF1FF] px-3 py-1 text-[12px] font-bold text-[#1560E6]">
+                  Preview
+                </span>
               </div>
+
               <div className="space-y-3">
                 {heroRecs.map(([t, m, sk], i) => (
-                  <div key={t} className={cn('rounded-xl border border-line p-3.5', i === 0 && 'ring-2 ring-brand/30')}>
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-navy">{t}</p>
-                      <span className="rounded-md bg-navy px-2 py-0.5 text-xs font-extrabold text-white">{m}%</span>
+                  <div
+                    key={t}
+                    className={cn(
+                      'flex items-center justify-between gap-3.5 rounded-[16px] border px-4 py-3.5',
+                      i === 0
+                        ? 'border-[1.5px] border-[#1560E6] bg-[#F3F7FF] shadow-[0_0_0_4px_rgba(21,96,230,0.10)]'
+                        : 'border-[#E3EAF4] bg-white'
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-bold text-[#0B2347] leading-snug">{t}</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {sk.map((s) => (
+                          <span key={s} className="rounded-[8px] bg-[#EAF1FF] px-2.5 py-0.5 text-[12px] font-semibold text-[#1560E6]">
+                            {s}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {sk.map((s) => <span key={s} className="rounded-md bg-brand-pale px-1.5 py-0.5 text-[11px] font-medium text-brand">{s}</span>)}
+                    <div
+                      className="flex h-[50px] w-[50px] flex-none items-center justify-center rounded-full"
+                      style={{ background: `conic-gradient(#1560E6 ${m}%, #E3EAF4 0)` }}
+                    >
+                      <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white text-[13px] font-extrabold text-[#0E2A50]">
+                        {m}%
+                      </span>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">
                 {[['Open projects', '12+'], ['Skills catalog', '40+'], ['Categories', '6']].map(([l, v]) => (
-                  <div key={l} className="rounded-lg bg-page py-2.5">
-                    <p className="text-base font-extrabold text-navy">{v}</p><p className="text-[11px] text-muted">{l}</p>
+                  <div key={l} className="rounded-[14px] bg-[#F4F7FB] py-3 px-2">
+                    <p className="text-[20px] font-extrabold text-[#0E2A50] leading-tight">{v}</p>
+                    <p className="mt-0.5 text-[12px] text-[#5B6B82]">{l}</p>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="absolute -bottom-5 -left-3 z-10 -rotate-1 rounded-xl border border-line bg-navy px-4 py-2.5 text-white shadow-lg">
-              <p className="text-[11px] uppercase tracking-wide text-slate-400">Proposal drafted by AI</p>
-              <p className="text-xs font-bold">Ready in 12 seconds ✓</p>
+
+            <div className="absolute bottom-0 left-1 lg:-left-4 z-10 rounded-[14px] border border-white/[0.22] bg-[#0A2144] px-4 py-3 text-white shadow-[0_18px_36px_-12px_rgba(0,0,0,0.6)]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#9FB4D6] mb-0.5">
+                Proposal drafted by AI
+              </p>
+              <p className="text-[14.5px] font-extrabold flex items-center gap-2">
+                Ready in 12 seconds <span className="text-[#4ADE9A]">✓</span>
+              </p>
             </div>
           </div>
         </div>
