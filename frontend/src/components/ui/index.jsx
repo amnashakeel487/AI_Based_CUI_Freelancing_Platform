@@ -29,9 +29,9 @@ export function Button({ variant = 'primary', size = 'md', to, loading, classNam
 }
 
 /* ---------- Form fields ---------- */
-export function Field({ label, error, hint, required, children, htmlFor }) {
+export function Field({ label, error, hint, required, children, htmlFor, className }) {
   return (
-    <div className="space-y-1.5">
+    <div className={cn("space-y-1.5", className)}>
       {label && (
         <label htmlFor={htmlFor} className="block text-sm font-semibold text-navy">
           {label}{required && <span className="text-bad"> *</span>}
