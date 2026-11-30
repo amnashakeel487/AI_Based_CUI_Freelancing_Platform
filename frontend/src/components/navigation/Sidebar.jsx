@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, ChevronRight, LogOut, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronDown, ChevronRight, LogOut, X } from 'lucide-react'
 import { Avatar, Logo, cn } from '../ui'
 import { useAuth } from '../../context/AuthContext'
 
@@ -25,9 +25,6 @@ export default function Sidebar({ items, open, onClose }) {
 
   const displayName = user?.full_name || user?.email || 'Member'
   const roleText = user?.role === 'client' ? 'Client' : user?.role === 'admin' ? 'Admin' : 'Freelancer'
-  const quickAction = user?.role === 'client'
-    ? { label: 'Post a Project', to: '/client/projects/post', desc: 'Find CUI talent for your work' }
-    : { label: 'Browse Projects', to: '/freelancer/projects', desc: 'Explore open opportunities' }
 
   const handleLogout = async () => {
     onClose?.()
@@ -140,26 +137,8 @@ export default function Sidebar({ items, open, onClose }) {
           )}
         </nav>
 
-        {/* Bottom Workspace Highlight + User & Logout Footer */}
-        <div className="mt-auto shrink-0 space-y-3 border-t border-white/10 p-3">
-          <div className="rounded-xl border border-white/10 bg-white/[0.06] p-3.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#7DB2FF]">
-              <ShieldCheck className="h-4 w-4 shrink-0" />
-              <span>CUI Verified Workspace</span>
-            </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-              {quickAction.desc}
-            </p>
-            <Link
-              to={quickAction.to}
-              onClick={onClose}
-              className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-brand-dark"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {quickAction.label}
-            </Link>
-          </div>
-
+        {/* Bottom User & Logout Footer */}
+        <div className="mt-auto shrink-0 space-y-2.5 border-t border-white/10 p-3">
           <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-2.5 py-2">
             <Avatar name={displayName} size="sm" />
             <div className="min-w-0 flex-1">

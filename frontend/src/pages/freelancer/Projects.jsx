@@ -996,17 +996,37 @@ export function BrowseProjects() {
 
 export function ProjectDetails() {
   const { id } = useParams()
+  const nav = useNavigate()
+  const toast = useToast()
   const { data: p, loading, error, reload } = useAsync(() => getProject(id).catch(() => null), [id])
   const fetchSkillsPD = useCallback(() => getMySkills().catch(() => []), [])
-  const { data: mySkills = [] } = useAsync(fetchSkillsPD)
+  const { data: mySkills } = useAsync(fetchSkillsPD)
 
   const [savedOverride, setSavedOverride] = useState(null)
   const [applyOpen, setApplyOpen]         = useState(false)
   const [applied, setApplied]             = useState(false)
+  const [messaging, setMessaging]         = useState(false)
 
-  const project     = p ?? DEMO_PROJECTS.find(d => d.id === id)
-  const mySkillNames = (mySkills.length > 0 ? mySkills.map(s => s.name) : DEMO_MY_SKILLS).map(s => s.toLowerCase())
-  const isSaved     = savedOverride !== null ? savedOverride : project?.saved ?? false
+  const project      = p ?? DEMO_PROJECTS.find(d => d.id === id)
+  const skillsList   = Array.isArray(mySkills) ? mySkills : []
+  const mySkillNames = (skillsList.length > 0 ? skillsList.map(s => s.name) : DEMO_MY_SKILLS).map(s => s.toLowerCase())
+  const isSaved      = savedOverride !== null ? savedOverride : project?.saved ?? false
+
+  const handleMessageClient = async () => {
+    if (!project?.client_id || String(project.id).startsWith('demo-')) {
+      nav('/freelancer/messages')
+      return
+    }
+    setMessaging(true)
+    try {
+      const conv = await createDirectConversation(project.client_id)
+      nav('/freelancer/messages', { state: { conversationId: conv?.id } })
+    } catch (e) {
+      toast(e.message || 'Could not start conversation.', 'error')
+    } finally {
+      setMessaging(false)
+    }
+  }
 
   const toggleSave = async () => {
     setSavedOverride(!isSaved)
@@ -1054,7 +1074,13 @@ export function ProjectDetails() {
             )}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {project.client_id && (
+            <Button variant="outline" onClick={handleMessageClient} loading={messaging}>
+              <MessageSquare className="h-4 w-4" />
+              Message Client
+            </Button>
+          )}
           <Button variant="outline" onClick={toggleSave} aria-pressed={isSaved}>
             <Bookmark className={cn('h-4 w-4', isSaved && 'fill-brand')} />
             {isSaved ? 'Saved' : 'Save'}
@@ -1129,7 +1155,7 @@ export function ProjectDetails() {
                 ['Experience',   project.experience_level ?? '—'],
                 ['Deadline',     project.deadline ? `${formatDate(project.deadline)} (${days !== null ? (days <= 0 ? 'Overdue' : `${days}d left`) : '—'})` : '—'],
                 ['Posted',       project.posted ? formatDate(project.posted) : '—'],
-                ['Proposals',    `${project.proposals ?? 0} submitted`],
+                ['Proposals',    `${project.proposals ?? project.proposal_count ?? 0} submitted`],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-2">
                   <dt className="text-muted">{k}</dt>

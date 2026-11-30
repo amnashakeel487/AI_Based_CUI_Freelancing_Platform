@@ -773,10 +773,12 @@ export function SubmitProposal() {
   const { data: project, loading: projLoading, error: projError } = useAsync(
     () => getProject(id), [id]
   )
-  const { data: portfolioItems = [] } = useAsync(getPortfolio)
+  const { data: rawPortfolio } = useAsync(getPortfolio)
+  const portfolioItems = Array.isArray(rawPortfolio) ? rawPortfolio : []
 
   // Check if user already has a bid on this project (edit mode)
-  const { data: existingBids = [] } = useAsync(getMyBids)
+  const { data: rawBids } = useAsync(getMyBids)
+  const existingBids = Array.isArray(rawBids) ? rawBids : []
   const existingBid = existingBids.find((b) => b.project_id === id && b.status === 'pending')
 
   const [v, setV] = useState(null)   // form state seeded once data loads
@@ -784,15 +786,17 @@ export function SubmitProposal() {
   const [busy, setBusy] = useState(false)
 
   // Seed form from existing bid or blank
-  if ((existingBid || project) && !v) {
-    setV({
-      cover:    existingBid?.cover_letter   ?? '',
-      bid:      existingBid?.amount         ?? '',
-      days:     existingBid?.delivery_days  ?? '',
-      port:     existingBid?.portfolio_item_id ?? '',
-      confirm:  false,
-    })
-  }
+  useEffect(() => {
+    if ((existingBid || project) && !v) {
+      setV({
+        cover:    existingBid?.cover_letter   ?? '',
+        bid:      existingBid?.amount         ?? '',
+        days:     existingBid?.delivery_days  ?? '',
+        port:     existingBid?.portfolio_item_id ?? '',
+        confirm:  false,
+      })
+    }
+  }, [existingBid, project, v])
 
   const set = (k) => (e) =>
     setV({ ...v, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })

@@ -162,9 +162,9 @@ export default function Login() {
   }
 
   return (
-    <div className="font-sans grid grid-cols-1 min-[901px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] min-h-screen bg-[#F4F7FB] text-[#0B2347]">
+    <div className="font-sans grid grid-cols-1 min-[901px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] min-h-screen min-[901px]:h-screen bg-[#F4F7FB] text-[#0B2347]">
       {/* Left Panel */}
-      <section className="relative overflow-hidden bg-[#0E2A50] text-white px-6 py-8 gap-7 min-[901px]:px-14 min-[901px]:py-12 min-[901px]:gap-0 flex flex-col justify-between">
+      <section className="relative overflow-hidden bg-[#0E2A50] text-white px-6 py-7 gap-6 min-[901px]:px-12 min-[901px]:py-8 min-[901px]:gap-0 flex flex-col justify-between">
         {/* Background Glows */}
         <div
           aria-hidden="true"
@@ -176,8 +176,8 @@ export default function Login() {
         />
 
         {/* Logo */}
-        <div className="relative z-10 flex items-center gap-3 font-extrabold text-[22px] tracking-[-0.02em]">
-          <div className="w-[42px] h-[42px] rounded-[12px] bg-[#1560E6] flex items-center justify-center text-[16px] font-extrabold shadow-[0_8px_20px_rgba(21,96,230,0.45)]">
+        <div className="relative z-10 flex items-center gap-3 font-extrabold text-[20px] tracking-[-0.02em]">
+          <div className="w-[38px] h-[38px] rounded-[11px] bg-[#1560E6] flex items-center justify-center text-[15px] font-extrabold shadow-[0_8px_20px_rgba(21,96,230,0.45)]">
             CF
           </div>
           CUI Freelance
@@ -185,107 +185,107 @@ export default function Login() {
 
         {/* Content */}
         <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 px-[14px] py-[6px] rounded-full bg-white/[0.08] border border-white/[0.14] text-[13px] font-semibold text-[#CFE0FF] mb-[22px]">
+          <div className="inline-flex items-center gap-2 px-[12px] py-[5px] rounded-full bg-white/[0.08] border border-white/[0.14] text-[12.5px] font-semibold text-[#CFE0FF] mb-4">
             <span className="w-2 h-2 rounded-full bg-[#4FA0FF]" />
             Built for the CUI community
           </div>
 
-          <h1 className="m-0 mb-[18px] text-[34px] min-[901px]:text-[52px] leading-[1.08] font-extrabold tracking-[-0.03em] max-w-[520px]">
+          <h1 className="m-0 mb-3.5 text-[32px] min-[901px]:text-[42px] xl:text-[48px] leading-[1.08] font-extrabold tracking-[-0.03em] max-w-[500px]">
             Real projects for the <span className="text-[#5AA2FF]">CUI community.</span>
           </h1>
 
-          <p className="m-0 mb-[34px] text-[17px] leading-[1.6] text-[#B9C8E0] max-w-[470px]">
+          <p className="m-0 mb-6 text-[15.5px] leading-[1.55] text-[#B9C8E0] max-w-[460px]">
             Connect with talented students and trusted clients from your own university, and turn your skills into real experience.
           </p>
 
-          <div className="flex flex-col gap-[14px] max-w-[480px]">
-            <div className="flex items-center gap-[14px] px-4 py-[14px] rounded-[14px] bg-white/[0.06] border border-white/[0.10]">
-              <div className="flex-none w-10 h-10 rounded-[10px] bg-[#1560E6]/[0.28] flex items-center justify-center">
-                <Users size={22} color="#7DB2FF" strokeWidth={1.8} aria-hidden="true" />
+          <div className="flex flex-col gap-2.5 max-w-[460px]">
+            <div className="flex items-center gap-3.5 px-4 py-3 rounded-[14px] bg-white/[0.06] border border-white/[0.10]">
+              <div className="flex-none w-9 h-9 rounded-[10px] bg-[#1560E6]/[0.28] flex items-center justify-center">
+                <Users size={20} color="#7DB2FF" strokeWidth={1.8} aria-hidden="true" />
               </div>
               <div>
-                <b className="block text-[15px] font-bold">Your own university network</b>
-                <small className="text-[13px] text-[#A9BAD6]">Freelancers and clients from CUI</small>
+                <b className="block text-[14.5px] font-bold">Your own university network</b>
+                <small className="text-[12.5px] text-[#A9BAD6]">Freelancers and clients from CUI</small>
               </div>
             </div>
 
-            <div className="flex items-center gap-[14px] px-4 py-[14px] rounded-[14px] bg-white/[0.06] border border-white/[0.10]">
-              <div className="flex-none w-10 h-10 rounded-[10px] bg-[#1560E6]/[0.28] flex items-center justify-center">
-                <Sparkles size={22} color="#7DB2FF" strokeWidth={1.8} aria-hidden="true" />
+            <div className="flex items-center gap-3.5 px-4 py-3 rounded-[14px] bg-white/[0.06] border border-white/[0.10]">
+              <div className="flex-none w-9 h-9 rounded-[10px] bg-[#1560E6]/[0.28] flex items-center justify-center">
+                <Sparkles size={20} color="#7DB2FF" strokeWidth={1.8} aria-hidden="true" />
               </div>
               <div>
-                <b className="block text-[15px] font-bold">Smart matching</b>
-                <small className="text-[13px] text-[#A9BAD6]">Based on skills and project needs</small>
+                <b className="block text-[14.5px] font-bold">Smart matching</b>
+                <small className="text-[12.5px] text-[#A9BAD6]">Based on skills and project needs</small>
               </div>
             </div>
 
-            <div className="flex items-center gap-[14px] px-4 py-[14px] rounded-[14px] bg-white/[0.06] border border-white/[0.10]">
-              <div className="flex-none w-10 h-10 rounded-[10px] bg-[#1560E6]/[0.28] flex items-center justify-center">
-                <ShieldCheck size={22} color="#7DB2FF" strokeWidth={1.8} aria-hidden="true" />
+            <div className="flex items-center gap-3.5 px-4 py-3 rounded-[14px] bg-white/[0.06] border border-white/[0.10]">
+              <div className="flex-none w-9 h-9 rounded-[10px] bg-[#1560E6]/[0.28] flex items-center justify-center">
+                <ShieldCheck size={20} color="#7DB2FF" strokeWidth={1.8} aria-hidden="true" />
               </div>
               <div>
-                <b className="block text-[15px] font-bold">Verified members only</b>
-                <small className="text-[13px] text-[#A9BAD6]">COMSATS email required to join</small>
+                <b className="block text-[14.5px] font-bold">Verified members only</b>
+                <small className="text-[12.5px] text-[#A9BAD6]">COMSATS email required to join</small>
               </div>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="relative z-10 text-[13px] text-[#8FA3C4]">
+        <div className="relative z-10 text-[12.5px] text-[#8FA3C4]">
           © CUI Freelance prototype
         </div>
       </section>
 
       {/* Right Panel */}
-      <section className="flex flex-col px-4 pt-5 pb-8 min-[901px]:px-14 min-[901px]:pt-9 min-[901px]:pb-10">
+      <section className="flex flex-col px-4 pt-4 pb-6 min-[901px]:px-12 min-[901px]:py-5 min-[901px]:overflow-y-auto">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-[#1560E6] hover:text-[#0E47B0] font-semibold text-[15px] no-underline self-start min-h-[44px] transition-colors"
+          className="inline-flex items-center gap-2 text-[#1560E6] hover:text-[#0E47B0] font-semibold text-[14.5px] no-underline self-start min-h-[36px] transition-colors"
         >
-          <ArrowLeft size={18} aria-hidden="true" />
+          <ArrowLeft size={17} aria-hidden="true" />
           Back to home
         </Link>
 
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center py-2">
           <form
             onSubmit={submit}
             noValidate
-            className="w-full max-w-[480px] bg-white rounded-[24px] px-5 py-[26px] min-[901px]:p-10 shadow-[0_24px_60px_-20px_rgba(14,42,80,0.22),0_2px_6px_rgba(14,42,80,0.06)] border border-[#E3EAF4]"
+            className="w-full max-w-[460px] bg-white rounded-[22px] px-5 py-6 min-[901px]:px-8 min-[901px]:py-7 shadow-[0_24px_60px_-20px_rgba(14,42,80,0.22),0_2px_6px_rgba(14,42,80,0.06)] border border-[#E3EAF4]"
           >
-            <h2 className="m-0 mb-[6px] text-[32px] font-extrabold tracking-[-0.025em] text-[#0B2347]">
+            <h2 className="m-0 mb-1 text-[28px] font-extrabold tracking-[-0.025em] text-[#0B2347]">
               Log in
             </h2>
-            <p className="m-0 mb-[26px] text-[#5B6B82] text-[15px]">
+            <p className="m-0 mb-4 text-[#5B6B82] text-[14.5px]">
               Welcome back to CUI Freelance.
             </p>
 
             {err.general && (
               <div
                 role="alert"
-                className="mb-5 px-4 py-3 rounded-[12px] bg-[#FEE] border border-[#FCC] text-[#C00] text-[14px]"
+                className="mb-4 px-3.5 py-2.5 rounded-[12px] bg-[#FEE] border border-[#FCC] text-[#C00] text-[13.5px]"
               >
                 {err.general}
               </div>
             )}
 
-            <span className="block text-[14px] font-semibold mb-2 text-[#0B2347]">
+            <span className="block text-[13.5px] font-semibold mb-1.5 text-[#0B2347]">
               I am a <i className="text-[#D92D3A] not-italic">*</i>
             </span>
 
-            <div className="grid grid-cols-2 gap-3 mb-[22px]">
+            <div className="grid grid-cols-2 gap-3 mb-4">
               <button
                 type="button"
                 aria-pressed={v.role === 'freelancer'}
                 onClick={() => setV({ ...v, role: 'freelancer' })}
                 className={cn(
-                  'flex flex-col items-center justify-center gap-2 min-h-[92px] rounded-[14px] border-[1.5px] font-semibold text-[15px] cursor-pointer transition-all',
+                  'flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-[14px] border-[1.5px] font-semibold text-[14.5px] cursor-pointer transition-all',
                   v.role === 'freelancer'
                     ? 'border-[#1560E6] bg-[#EEF4FF] text-[#1560E6] shadow-[0_0_0_4px_rgba(21,96,230,0.12)]'
                     : 'border-[#D5DFEE] bg-white text-[#41536E] hover:border-[#1560E6]/50'
                 )}
               >
-                <UserCircle size={28} strokeWidth={1.7} aria-hidden="true" />
+                <UserCircle size={25} strokeWidth={1.7} aria-hidden="true" />
                 Freelancer
               </button>
 
@@ -294,24 +294,24 @@ export default function Login() {
                 aria-pressed={v.role === 'client'}
                 onClick={() => setV({ ...v, role: 'client' })}
                 className={cn(
-                  'flex flex-col items-center justify-center gap-2 min-h-[92px] rounded-[14px] border-[1.5px] font-semibold text-[15px] cursor-pointer transition-all',
+                  'flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-[14px] border-[1.5px] font-semibold text-[14.5px] cursor-pointer transition-all',
                   v.role === 'client'
                     ? 'border-[#1560E6] bg-[#EEF4FF] text-[#1560E6] shadow-[0_0_0_4px_rgba(21,96,230,0.12)]'
                     : 'border-[#D5DFEE] bg-white text-[#41536E] hover:border-[#1560E6]/50'
                 )}
               >
-                <Briefcase size={28} strokeWidth={1.7} aria-hidden="true" />
+                <Briefcase size={25} strokeWidth={1.7} aria-hidden="true" />
                 Client
               </button>
             </div>
-            {err.role && <p className="-mt-4 mb-4 text-[13px] text-[#D92D3A]">{err.role}</p>}
+            {err.role && <p className="-mt-2 mb-3 text-[13px] text-[#D92D3A]">{err.role}</p>}
 
-            <div className="mb-[18px]">
-              <label htmlFor="em" className="block text-[14px] font-semibold mb-2 text-[#0B2347]">
+            <div className="mb-3.5">
+              <label htmlFor="em" className="block text-[13.5px] font-semibold mb-1.5 text-[#0B2347]">
                 Email <i className="text-[#D92D3A] not-italic">*</i>
               </label>
               <div className="relative flex items-center">
-                <Mail size={18} color="#7A8BA6" strokeWidth={1.8} className="pointer-events-none absolute left-[14px]" aria-hidden="true" />
+                <Mail size={17} color="#7A8BA6" strokeWidth={1.8} className="pointer-events-none absolute left-[14px]" aria-hidden="true" />
                 <input
                   id="em"
                   name="email"
@@ -321,20 +321,20 @@ export default function Login() {
                   onChange={set('email')}
                   aria-invalid={!!err.email}
                   className={cn(
-                    'w-full h-[50px] rounded-[12px] border-[1.5px] bg-[#F7F9FD] px-[44px] text-[15px] font-medium text-[#0B2347] outline-none transition-all focus:border-[#1560E6] focus:bg-white focus:shadow-[0_0_0_4px_rgba(21,96,230,0.12)]',
+                    'w-full h-[44px] rounded-[12px] border-[1.5px] bg-[#F7F9FD] px-[42px] text-[14.5px] font-medium text-[#0B2347] outline-none transition-all focus:border-[#1560E6] focus:bg-white focus:shadow-[0_0_0_4px_rgba(21,96,230,0.12)]',
                     err.email ? 'border-[#D92D3A]' : 'border-[#D5DFEE]'
                   )}
                 />
               </div>
-              {err.email && <p className="mt-1.5 text-[13px] text-[#D92D3A]">{err.email}</p>}
+              {err.email && <p className="mt-1 text-[12.5px] text-[#D92D3A]">{err.email}</p>}
             </div>
 
-            <div className="mb-[18px]">
-              <label htmlFor="pw" className="block text-[14px] font-semibold mb-2 text-[#0B2347]">
+            <div className="mb-3.5">
+              <label htmlFor="pw" className="block text-[13.5px] font-semibold mb-1.5 text-[#0B2347]">
                 Password <i className="text-[#D92D3A] not-italic">*</i>
               </label>
               <div className="relative flex items-center">
-                <Lock size={18} color="#7A8BA6" strokeWidth={1.8} className="pointer-events-none absolute left-[14px]" aria-hidden="true" />
+                <Lock size={17} color="#7A8BA6" strokeWidth={1.8} className="pointer-events-none absolute left-[14px]" aria-hidden="true" />
                 <input
                   id="pw"
                   name="password"
@@ -344,7 +344,7 @@ export default function Login() {
                   onChange={set('password')}
                   aria-invalid={!!err.password}
                   className={cn(
-                    'w-full h-[50px] rounded-[12px] border-[1.5px] bg-[#F7F9FD] px-[44px] text-[15px] font-medium text-[#0B2347] outline-none transition-all focus:border-[#1560E6] focus:bg-white focus:shadow-[0_0_0_4px_rgba(21,96,230,0.12)]',
+                    'w-full h-[44px] rounded-[12px] border-[1.5px] bg-[#F7F9FD] px-[42px] text-[14.5px] font-medium text-[#0B2347] outline-none transition-all focus:border-[#1560E6] focus:bg-white focus:shadow-[0_0_0_4px_rgba(21,96,230,0.12)]',
                     err.password ? 'border-[#D92D3A]' : 'border-[#D5DFEE]'
                   )}
                 />
@@ -352,21 +352,21 @@ export default function Login() {
                   type="button"
                   onClick={() => setShowPw(!showPw)}
                   aria-label={showPw ? 'Hide password' : 'Show password'}
-                  className="absolute right-1 w-[44px] h-[44px] border-0 bg-transparent flex items-center justify-center cursor-pointer"
+                  className="absolute right-1 w-[40px] h-[40px] border-0 bg-transparent flex items-center justify-center cursor-pointer"
                 >
-                  {showPw ? <EyeOff size={20} color="#5B6B82" strokeWidth={1.8} /> : <Eye size={20} color="#5B6B82" strokeWidth={1.8} />}
+                  {showPw ? <EyeOff size={19} color="#5B6B82" strokeWidth={1.8} /> : <Eye size={19} color="#5B6B82" strokeWidth={1.8} />}
                 </button>
               </div>
-              {err.password && <p className="mt-1.5 text-[13px] text-[#D92D3A]">{err.password}</p>}
+              {err.password && <p className="mt-1 text-[12.5px] text-[#D92D3A]">{err.password}</p>}
             </div>
 
-            <div className="flex justify-between items-center mt-1 mb-6 text-[14px]">
-              <label className="flex items-center gap-[10px] font-medium text-[#41536E] cursor-pointer">
+            <div className="flex justify-between items-center mt-1 mb-4 text-[13.5px]">
+              <label className="flex items-center gap-2.5 font-medium text-[#41536E] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={v.remember}
                   onChange={set('remember')}
-                  className="w-[18px] h-[18px] accent-[#1560E6] cursor-pointer"
+                  className="w-[17px] h-[17px] accent-[#1560E6] cursor-pointer"
                 />
                 Remember me
               </label>
@@ -378,20 +378,20 @@ export default function Login() {
             <button
               type="submit"
               disabled={busy}
-              className="w-full h-[54px] border-0 rounded-[12px] bg-[#1560E6] hover:bg-[#0F52C8] disabled:bg-[#8FA3C4] text-white font-bold text-[16px] cursor-pointer disabled:cursor-not-allowed shadow-[0_10px_22px_-6px_rgba(21,96,230,0.55)] transition-colors"
+              className="w-full h-[48px] border-0 rounded-[12px] bg-[#1560E6] hover:bg-[#0F52C8] disabled:bg-[#8FA3C4] text-white font-bold text-[15.5px] cursor-pointer disabled:cursor-not-allowed shadow-[0_10px_22px_-6px_rgba(21,96,230,0.55)] transition-colors"
             >
               {busy ? 'Logging in...' : 'Log in'}
             </button>
 
-            <p className="mt-[22px] mb-0 text-center text-[14px] text-[#5B6B82]">
+            <p className="mt-4 mb-0 text-center text-[13.5px] text-[#5B6B82]">
               New here?{' '}
               <Link to="/role" className="text-[#1560E6] font-bold no-underline hover:underline">
                 Create an account
               </Link>
             </p>
 
-            <div className="flex items-center justify-center gap-2 mt-5 text-[13px] text-[#5B6B82]">
-              <Lock size={15} strokeWidth={1.8} aria-hidden="true" />
+            <div className="flex items-center justify-center gap-2 mt-3.5 text-[12.5px] text-[#5B6B82]">
+              <Lock size={14} strokeWidth={1.8} aria-hidden="true" />
               Secure login for COMSATS members
             </div>
           </form>

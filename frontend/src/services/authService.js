@@ -105,11 +105,19 @@ export async function verifyEmail(email, token) {
  * Send password reset email.
  */
 export async function resetPasswordRequest(email) {
-  const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+  const cleanEmail = email.trim()
+  const { data, error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
     redirectTo: `${window.location.origin}/reset-password`,
   })
 
-  if (error) throw error
+  if (error) {
+    if (error.message?.toLowerCase().includes('error sending recovery email')) {
+      throw new Error(
+        'Could not send recovery email. Please check Supabase SMTP / Redirect URL configuration or wait a few minutes if rate-limited.'
+      )
+    }
+    throw error
+  }
   return data
 }
 

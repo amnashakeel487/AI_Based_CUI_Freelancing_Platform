@@ -94,7 +94,7 @@ export default function Topbar({ onMenu, roleLabel = 'Freelancer', base = '/free
         <button onClick={() => nav(`${base}/notifications`)} className="relative rounded-lg p-2 hover:bg-brand-pale transition-colors" aria-label="Notifications">
           <Bell className="h-5 w-5" /><span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-bad" />
         </button>
-        <Dropdown trigger={<span className="flex items-center gap-2 rounded-lg p-1 hover:bg-brand-pale"><Avatar name={displayName} size="sm" /><span className="hidden text-sm font-semibold md:block">{displayName}</span></span>}>
+        <Dropdown trigger={<span className="flex items-center rounded-lg p-1 hover:bg-brand-pale"><Avatar name={displayName} size="sm" /></span>}>
           <MenuItem to={`${base}/profile`} icon={User}>My profile</MenuItem>
           <MenuItem to={`${base}/settings`} icon={Settings}>Settings</MenuItem>
           <MenuItem onClick={handleLogout} icon={LogOut} danger>Log out</MenuItem>
