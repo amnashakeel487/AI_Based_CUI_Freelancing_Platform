@@ -81,6 +81,9 @@ async def get_current_user(
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
         user_id = auth_resp.user.id
         email   = auth_resp.user.email or ""
+        auth_meta = getattr(auth_resp.user, "user_metadata", None)
+        if not isinstance(auth_meta, dict):
+            auth_meta = {}
     except Exception as e:
         logger.error("Token verification failed: %s", e)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication token")
@@ -92,16 +95,27 @@ async def get_current_user(
 
         # Auto-create profile if missing (handles incomplete registration)
         if not p_data:
-            # Get user metadata from auth
-            meta = {}
-            try:
-                auth_user = supabase.auth.admin.get_user_by_id(user_id)
-                meta = auth_user.user.user_metadata or {}
-            except Exception:
-                pass
-            
-            role = meta.get("role", "freelancer")
-            full_name = meta.get("full_name", email)
+            # Reuse user_metadata returned by get_user(token); only fall back to admin lookup if absent
+            meta = auth_meta
+            if not meta:
+                try:
+                    auth_user = supabase.auth.admin.get_user_by_id(user_id)
+                    meta = getattr(auth_user.user, "user_metadata", None) or {}
+                except Exception as e:
+                    logger.error("Admin metadata lookup failed for user %s: %s", user_id, e)
+                    raise HTTPException(
+                        status.HTTP_503_SERVICE_UNAVAILABLE,
+                        detail="Unable to load user metadata for profile initialization.",
+                    )
+
+            raw_role = meta.get("role")
+            role = str(raw_role).strip().lower() if raw_role is not None else ""
+            if role not in ("freelancer", "client"):
+                raise HTTPException(
+                    status.HTTP_403_FORBIDDEN,
+                    detail="User account is missing a valid registration role.",
+                )
+            full_name = meta.get("full_name") or email
             
             # Create profile row
             supabase.table("profiles").insert({

@@ -1,10 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MailCheck } from 'lucide-react'
 import { Button, useToast } from '../../components/ui'
 import { completeRegistration } from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
+
+function readClientRegDraft() {
+  try {
+    return JSON.parse(sessionStorage.getItem('cui_client_reg_draft') || 'null')
+  } catch {
+    return null
+  }
+}
 
 export default function EmailVerification() {
   const { state } = useLocation()
@@ -13,46 +21,55 @@ export default function EmailVerification() {
   const { reloadUser } = useAuth()
   const [status, setStatus] = useState('waiting') // waiting | verifying | done | error
   const [errorMsg, setErrorMsg] = useState('')
-  let savedDraft = null
-  try {
-    savedDraft = JSON.parse(sessionStorage.getItem('cui_client_reg_draft') || 'null')
-  } catch {
-    savedDraft = null
-  }
+  const completionStartedRef = useRef(false)
+  const savedDraft = readClientRegDraft()
   const effectiveRole = state?.role || savedDraft?.role || 'freelancer'
   const effectiveEmail = state?.email || savedDraft?.email || ''
-  const target = effectiveRole === 'client' ? '/onboarding/client' : '/onboarding/freelancer'
 
-  // Handle magic link callback: Supabase redirects back to the app with
-  // a session in the URL hash (#access_token=...) after the user clicks the link.
+  // Handle magic link callback and page refreshes: Supabase emits INITIAL_SESSION
+  // if a verified session already exists on load, or SIGNED_IN / USER_UPDATED
+  // when the user clicks the confirmation link.
   useEffect(() => {
+    const finishVerification = async (session) => {
+      if (!session || completionStartedRef.current) return
+      // Do not bypass email verification if Supabase returns an unconfirmed session
+      if (session.user && session.user.email_confirmed_at === null && session.user.confirmed_at === null) {
+        return
+      }
+
+      completionStartedRef.current = true
+      setStatus('verifying')
+      try {
+        const draft = readClientRegDraft()
+        const meta = session.user?.user_metadata || {}
+        const role = state?.role || draft?.role || meta.role || 'freelancer'
+        const fullName = state?.full_name || draft?.full_name || meta.full_name || ''
+        const phone = state?.phone || draft?.phone || meta.phone || null
+        const clientType = state?.client_type || draft?.client_type || meta.client_type
+        const orgName = state?.organization_name || draft?.organization_name || meta.organization_name
+
+        // Create profile rows in the database
+        await completeRegistration({
+          role,
+          full_name: fullName,
+          phone,
+          ...(role === 'client' ? { client_type: clientType, organization_name: orgName } : {}),
+        })
+        await reloadUser()
+        toast('Email verified successfully!')
+        setStatus('done')
+        nav(role === 'client' ? '/onboarding/client' : '/onboarding/freelancer')
+      } catch (err) {
+        completionStartedRef.current = false
+        setStatus('error')
+        setErrorMsg(err.message || 'Verification failed. Please try again.')
+      }
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session) {
-          setStatus('verifying')
-          try {
-            const meta = session.user?.user_metadata || {}
-            const role = state?.role || savedDraft?.role || meta.role || 'freelancer'
-            const fullName = state?.full_name || savedDraft?.full_name || meta.full_name || ''
-            const phone = state?.phone || savedDraft?.phone || meta.phone || null
-            const clientType = state?.client_type || savedDraft?.client_type || meta.client_type
-            const orgName = state?.organization_name || savedDraft?.organization_name || meta.organization_name
-
-            // Create profile rows in the database
-            await completeRegistration({
-              role,
-              full_name: fullName,
-              phone,
-              ...(role === 'client' ? { client_type: clientType, organization_name: orgName } : {}),
-            })
-            await reloadUser()
-            toast('Email verified successfully!')
-            setStatus('done')
-            nav(role === 'client' ? '/onboarding/client' : '/onboarding/freelancer')
-          } catch (err) {
-            setStatus('error')
-            setErrorMsg(err.message || 'Verification failed. Please try again.')
-          }
+        if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'USER_UPDATED') && session) {
+          await finishVerification(session)
         }
       }
     )

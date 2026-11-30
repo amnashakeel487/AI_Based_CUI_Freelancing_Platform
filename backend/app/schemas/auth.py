@@ -4,6 +4,7 @@ from typing import List, Optional
 from pydantic import BaseModel, EmailStr, field_validator
 
 VALID_CLIENT_TYPES = ("Individual", "Student project team", "Organization")
+SUPPORTED_REGISTRATION_ROLES = ("freelancer", "client")
 
 
 class UserProfile(BaseModel):
@@ -58,6 +59,16 @@ class PostSignupRequest(BaseModel):
     organization_name: Optional[str] = None
     bio: Optional[str] = None
     preferred_categories: Optional[List[str]] = None
+
+    @field_validator("role")
+    @classmethod
+    def validate_role(cls, v: str) -> str:
+        cleaned = v.strip().lower()
+        if cleaned not in SUPPORTED_REGISTRATION_ROLES:
+            raise ValueError(
+                f"Invalid role. Must be one of: {', '.join(SUPPORTED_REGISTRATION_ROLES)}"
+            )
+        return cleaned
 
     @field_validator("full_name")
     @classmethod

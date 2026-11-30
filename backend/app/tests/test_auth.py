@@ -117,3 +117,150 @@ def test_cors_headers(client: TestClient):
     # Should have CORS headers
     assert "access-control-allow-origin" in response.headers
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# get_current_user() role auto-creation & authoritative profile role tests
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _mock_auth_supabase(user_id: str, email: str, user_metadata: dict, existing_profile=None, fp_data=None):
+    from unittest.mock import MagicMock
+
+    mock_sb = MagicMock()
+    auth_user = MagicMock()
+    auth_user.id = user_id
+    auth_user.email = email
+    auth_user.user_metadata = user_metadata
+    auth_resp = MagicMock()
+    auth_resp.user = auth_user
+    mock_sb.auth.get_user.return_value = auth_resp
+
+    profiles_tbl = MagicMock()
+    fl_tbl = MagicMock()
+
+    p_select_resp = MagicMock()
+    p_select_resp.data = existing_profile if existing_profile is not None else []
+    profiles_tbl.select.return_value.eq.return_value.execute.return_value = p_select_resp
+
+    fp_select_resp = MagicMock()
+    fp_select_resp.data = fp_data if fp_data is not None else []
+    fl_tbl.select.return_value.eq.return_value.execute.return_value = fp_select_resp
+    fl_tbl.insert.side_effect = lambda row: setattr(
+        fp_select_resp,
+        "data",
+        [{"approval_status": row["approval_status"], "onboarding_complete": row["onboarding_complete"]}],
+    ) or MagicMock()
+
+    def _table(name: str):
+        if name == "profiles":
+            return profiles_tbl
+        if name == "freelancer_profiles":
+            return fl_tbl
+        return MagicMock()
+
+    mock_sb.table.side_effect = _table
+    return mock_sb, profiles_tbl, fl_tbl
+
+
+@pytest.mark.unit
+def test_get_current_user_auto_creates_client_role():
+    import asyncio
+    from fastapi.security import HTTPAuthorizationCredentials
+    from app.deps import get_current_user, invalidate_user_cache
+
+    invalidate_user_cache()
+    mock_sb, profiles_tbl, fl_tbl = _mock_auth_supabase(
+        "uid-client-1", "client@gmail.com", {"role": "client", "full_name": "Client One"}
+    )
+    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="tok-client-1")
+
+    user = asyncio.run(get_current_user(credentials=creds, supabase=mock_sb))
+
+    assert user.role == "client"
+    assert user.approval_status == "approved"
+    assert user.onboarding_complete is True
+    mock_sb.auth.admin.get_user_by_id.assert_not_called()
+    insert_row = profiles_tbl.insert.call_args[0][0]
+    assert insert_row["role"] == "client"
+    fl_tbl.insert.assert_not_called()
+
+
+@pytest.mark.unit
+def test_get_current_user_auto_creates_freelancer_role():
+    import asyncio
+    from fastapi.security import HTTPAuthorizationCredentials
+    from app.deps import get_current_user, invalidate_user_cache
+
+    invalidate_user_cache()
+    mock_sb, profiles_tbl, fl_tbl = _mock_auth_supabase(
+        "uid-fl-1", "s@cuilahore.edu.pk", {"role": "freelancer", "full_name": "Student One"}
+    )
+    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="tok-fl-1")
+
+    user = asyncio.run(get_current_user(credentials=creds, supabase=mock_sb))
+
+    assert user.role == "freelancer"
+    assert user.approval_status == "pending"
+    assert user.onboarding_complete is False
+    mock_sb.auth.admin.get_user_by_id.assert_not_called()
+    assert profiles_tbl.insert.call_args[0][0]["role"] == "freelancer"
+    assert fl_tbl.insert.call_args[0][0]["approval_status"] == "pending"
+
+
+@pytest.mark.unit
+def test_get_current_user_missing_role_metadata_rejected():
+    import asyncio
+    from fastapi import HTTPException
+    from fastapi.security import HTTPAuthorizationCredentials
+    from app.deps import get_current_user, invalidate_user_cache
+
+    invalidate_user_cache()
+    mock_sb, profiles_tbl, _ = _mock_auth_supabase(
+        "uid-norole", "x@gmail.com", {"full_name": "No Role"}
+    )
+    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="tok-norole")
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(get_current_user(credentials=creds, supabase=mock_sb))
+    assert exc.value.status_code == 403
+    profiles_tbl.insert.assert_not_called()
+
+
+@pytest.mark.unit
+def test_get_current_user_invalid_role_metadata_rejected():
+    import asyncio
+    from fastapi import HTTPException
+    from fastapi.security import HTTPAuthorizationCredentials
+    from app.deps import get_current_user, invalidate_user_cache
+
+    invalidate_user_cache()
+    mock_sb, profiles_tbl, _ = _mock_auth_supabase(
+        "uid-admin-meta", "x@gmail.com", {"role": "admin", "full_name": "Bad Actor"}
+    )
+    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="tok-admin-meta")
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(get_current_user(credentials=creds, supabase=mock_sb))
+    assert exc.value.status_code == 403
+    profiles_tbl.insert.assert_not_called()
+
+
+@pytest.mark.unit
+def test_get_current_user_existing_profile_role_authoritative():
+    import asyncio
+    from fastapi.security import HTTPAuthorizationCredentials
+    from app.deps import get_current_user, invalidate_user_cache
+
+    invalidate_user_cache()
+    mock_sb, profiles_tbl, _ = _mock_auth_supabase(
+        "uid-existing",
+        "client@gmail.com",
+        {"role": "admin"},
+        existing_profile=[{"id": "uid-existing", "email": "client@gmail.com", "role": "client"}],
+    )
+    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="tok-existing")
+
+    user = asyncio.run(get_current_user(credentials=creds, supabase=mock_sb))
+
+    assert user.role == "client"
+    profiles_tbl.insert.assert_not_called()

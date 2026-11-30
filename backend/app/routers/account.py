@@ -99,9 +99,9 @@ async def update_client_profile(
     if user.role != "client":
         raise HTTPException(status_code=403, detail="Only clients can update client settings.")
 
-    updates = body.model_dump(exclude_unset=True, exclude_none=True)
-    # Strip any empty-string values supplied by the form
-    updates = {k: v for k, v in updates.items() if v != ""}
+    # Only include fields explicitly sent by the client; allow explicit null/empty
+    # (normalized to None / [] by ClientProfileUpdate) to clear optional fields.
+    updates = body.model_dump(exclude_unset=True)
     if not updates:
         raise HTTPException(status_code=422, detail="No fields to update.")
 

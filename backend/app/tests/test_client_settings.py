@@ -325,3 +325,145 @@ def test_client_email_validation_allows_any_provider(client: TestClient):
     )
     assert f_resp.status_code == 200
     assert f_resp.json()["valid"] is False
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Role security, freelancer regression, and optional-field clearing tests
+# ══════════════════════════════════════════════════════════════════════════════
+
+@pytest.mark.unit
+def test_invalid_or_mismatched_profile_role_rejected():
+    from app.routers.auth import complete_registration
+    from app.schemas.auth import PostSignupRequest
+    from fastapi import HTTPException
+    from pydantic import ValidationError
+    import asyncio
+
+    # Invalid role rejected by schema
+    with pytest.raises(ValidationError):
+        PostSignupRequest(role="admin", full_name="Bad Actor")
+
+    # Client cannot submit role='freelancer'
+    client_user = _client_user("client-01")
+    mock_sb = MagicMock()
+    with pytest.raises(HTTPException) as exc1:
+        asyncio.run(complete_registration(
+            request=PostSignupRequest(role="freelancer", full_name="Client User"),
+            user=client_user,
+            supabase=mock_sb,
+        ))
+    assert exc1.value.status_code == 403
+
+    # Freelancer cannot submit role='client'
+    fl_user = _freelancer_user()
+    with pytest.raises(HTTPException) as exc2:
+        asyncio.run(complete_registration(
+            request=PostSignupRequest(role="client", full_name="Freelancer User"),
+            user=fl_user,
+            supabase=mock_sb,
+        ))
+    assert exc2.value.status_code == 403
+
+
+@pytest.mark.unit
+def test_complete_registration_inserts_freelancer_fields():
+    from app.routers.auth import complete_registration
+    from app.schemas.auth import PostSignupRequest
+    import asyncio
+
+    user = _freelancer_user()
+    body = PostSignupRequest(role="freelancer", full_name="Ali Raza", phone="+92 300 1112223")
+    mock_sb = MagicMock()
+    empty_resp = MagicMock()
+    empty_resp.data = []
+    mock_sb.table.return_value.select.return_value.eq.return_value.execute.return_value = empty_resp
+
+    asyncio.run(complete_registration(request=body, user=user, supabase=mock_sb))
+
+    insert_calls = [c[0][0] for c in mock_sb.table.return_value.insert.call_args_list]
+    assert any(c.get("id") == "fl-01" and c.get("role") == "freelancer" for c in insert_calls)
+    assert any(c.get("user_id") == "fl-01" and c.get("approval_status") == "pending" for c in insert_calls)
+
+
+@pytest.mark.unit
+def test_update_omitted_fields_do_not_overwrite_existing_data():
+    from app.routers.account import update_client_profile
+    from app.schemas.account import ClientProfileUpdate
+    import asyncio
+
+    user = _client_user("client-77")
+    body = ClientProfileUpdate(headline="  Lead Researcher  ")
+    mock_sb = MagicMock()
+    profile_resp = MagicMock()
+    profile_resp.data = {
+        "id": "client-77", "email": "c@test.com", "role": "client",
+        "full_name": "Amina Shakeel", "phone": "+92 300 1234567",
+        "city": "Lahore", "headline": "Lead Researcher", "bio": "Existing bio",
+        "client_type": "Organization", "organization_name": "CUI Lab",
+        "preferred_categories": ["Data & AI"],
+    }
+    mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = profile_resp
+
+    asyncio.run(update_client_profile(body=body, user=user, supabase=mock_sb))
+
+    update_payload = mock_sb.table.return_value.update.call_args[0][0]
+    assert update_payload == {"headline": "Lead Researcher"}
+
+
+@pytest.mark.unit
+def test_update_clears_optional_fields_and_categories():
+    from app.routers.account import update_client_profile
+    from app.schemas.account import ClientProfileUpdate
+    import asyncio
+
+    user = _client_user("client-88")
+    body = ClientProfileUpdate(
+        client_type="Individual",
+        organization_name="",
+        phone=None,
+        city="   ",
+        headline="",
+        bio=None,
+        preferred_categories=[],
+    )
+    mock_sb = MagicMock()
+    profile_resp = MagicMock()
+    profile_resp.data = {
+        "id": "client-88", "email": "c@test.com", "role": "client",
+        "full_name": "Amina Shakeel", "phone": None, "city": None,
+        "headline": None, "bio": None, "client_type": "Individual",
+        "organization_name": None, "preferred_categories": [],
+    }
+    mock_sb.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = profile_resp
+
+    asyncio.run(update_client_profile(body=body, user=user, supabase=mock_sb))
+
+    update_payload = mock_sb.table.return_value.update.call_args[0][0]
+    assert update_payload == {
+        "client_type": "Individual",
+        "organization_name": None,
+        "phone": None,
+        "city": None,
+        "headline": None,
+        "bio": None,
+        "preferred_categories": [],
+    }
+
+
+@pytest.mark.unit
+def test_client_profile_update_validation_and_normalization():
+    from app.schemas.account import ClientProfileUpdate
+    from pydantic import ValidationError
+
+    obj = ClientProfileUpdate(
+        full_name="  Amina Shakeel  ",
+        preferred_categories=[" Web Development ", "   ", "Web Development", "Data & AI"],
+    )
+    assert obj.full_name == "Amina Shakeel"
+    assert obj.preferred_categories == ["Web Development", "Data & AI"]
+
+    with pytest.raises(ValidationError):
+        ClientProfileUpdate(full_name="   ")
+
+    with pytest.raises(ValidationError):
+        ClientProfileUpdate(client_type="Enterprise")

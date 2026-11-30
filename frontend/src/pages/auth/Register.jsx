@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2 } from 'lucide-react'
 import { Button, Checkbox, Input, Select, cn } from '../../components/ui'
 import { validateAccount } from '../../utils/validate'
-import { signUp } from '../../services/authService'
+import { signUp, completeRegistration } from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 
@@ -161,19 +161,12 @@ function RegisterForm({ role }) {
       const { data: { session } } = await supabase.auth.getSession()
       if (session?.access_token) {
         try {
-          await fetch(
-            `${import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/auth/register-complete`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-              body: JSON.stringify({
-                role,
-                full_name: v.name.trim(),
-                phone: v.phone.trim() || null,
-                ...(isClient ? { client_type: clientType, organization_name: orgName } : {}),
-              }),
-            }
-          )
+          await completeRegistration({
+            role,
+            full_name: v.name.trim(),
+            phone: v.phone.trim() || null,
+            ...(isClient ? { client_type: clientType, organization_name: orgName } : {}),
+          })
         } catch { /* profile creation handled at login if this fails */ }
         nav(isClient ? '/onboarding/client' : '/onboarding/freelancer')
       } else {

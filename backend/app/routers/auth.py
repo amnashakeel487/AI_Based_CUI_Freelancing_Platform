@@ -144,6 +144,19 @@ async def complete_registration(
     Creates the `profiles` row and (for freelancers) the `freelancer_profiles` row.
     Idempotent: safe to call again if a previous attempt failed.
     """
+    # Never trust a frontend-supplied role: verify against the authenticated user's trusted role
+    trusted_role = (user.role or "").strip().lower()
+    if trusted_role not in ("freelancer", "client"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Authenticated user does not have a valid registration role.",
+        )
+    if request.role != trusted_role:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Role mismatch with authenticated user.",
+        )
+
     # Check profile doesn't already exist
     existing = (
         supabase.table("profiles")
@@ -154,7 +167,7 @@ async def complete_registration(
     if not existing.data:
         insert_row = {
             "id": user.user_id,
-            "role": request.role,
+            "role": trusted_role,
             "full_name": request.full_name,
             "email": user.email,
             "phone": request.phone,
@@ -189,7 +202,7 @@ async def complete_registration(
             supabase.table("profiles").update(updates).eq("id", user.user_id).execute()
 
     # For freelancers, also create freelancer_profiles row
-    if request.role == "freelancer":
+    if trusted_role == "freelancer":
         existing_fl = (
             supabase.table("freelancer_profiles")
             .select("user_id")
