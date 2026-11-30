@@ -167,11 +167,11 @@ function RegisterForm({ role }) {
       {/* Header */}
       <div>
         <Link
-          to={isClient ? '/client/auth' : '/role'}
+          to="/role"
           className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
-          {isClient ? 'Back to client options' : 'Change role'}
+          Change role
         </Link>
         <h1 className="text-2xl font-extrabold text-navy">
           {isClient ? 'Create your client account' : 'Create your freelancer account'}
