@@ -299,7 +299,6 @@ export function Earnings() {
             })}
           </div>
         </Card>
-      </div>
 
       {/* Tabs: Transactions / Withdrawals */}
       <div>
