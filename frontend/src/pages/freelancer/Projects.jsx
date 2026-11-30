@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle, Bookmark, Briefcase, Calendar, CheckCircle2,
   ChevronDown, ChevronUp, Clock, DollarSign, ExternalLink,
-  Filter, LayoutGrid, Layers, Search, Sparkles, Star,
+  Filter, LayoutGrid, Layers, MessageSquare, Search, Sparkles, Star,
   TrendingUp, User, Users, Wrench, X, Zap,
 } from 'lucide-react'
 import {
@@ -17,6 +17,7 @@ import {
   getRecommendations, saveProject, unsaveProject,
 } from '../../services/projectsService'
 import { createBid } from '../../services/bidsService'
+import { createDirectConversation } from '../../services/messagesService'
 import { getMySkills } from '../../services/skillsService'
 import { formatDate, formatPKR } from '../../data/mock'
 
@@ -571,13 +572,42 @@ function ProjectListCard({ project, mySkillNames, isSaved, onSave, onViewDetails
 // ─────────────────────────────────────────────────────────────────────────────
 
 function ProjectDetailModal({ open, project, onClose, onApply, mySkillNames, hasApplied, isSaved, onSave }) {
+  const nav = useNavigate()
+  const toast = useToast()
+  const [messaging, setMessaging] = useState(false)
   if (!project) return null
   const days = daysLeft(project.deadline)
+  const clientName = project.client_name || 'Client'
+  const proposalCount = project.proposals ?? project.proposal_count ?? 0
+
+  const handleMessageClient = async () => {
+    if (!project.client_id || String(project.id).startsWith('demo-')) {
+      nav('/freelancer/messages')
+      return
+    }
+    setMessaging(true)
+    try {
+      await createDirectConversation(project.client_id)
+      onClose()
+      nav('/freelancer/messages')
+    } catch (e) {
+      toast(e.message || 'Could not start conversation.', 'error')
+    } finally {
+      setMessaging(false)
+    }
+  }
+
   return (
     <Modal open={open} onClose={onClose} title={project.title}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Back to Projects</Button>
+          {project.client_id && (
+            <Button variant="outline" onClick={handleMessageClient} loading={messaging}>
+              <MessageSquare className="h-4 w-4" />
+              Message Client
+            </Button>
+          )}
           <Button variant="outline" onClick={() => onSave(project)}>
             <Bookmark className={cn('h-4 w-4', isSaved && 'fill-brand')} />
             {isSaved ? 'Saved' : 'Save'}
@@ -639,13 +669,13 @@ function ProjectDetailModal({ open, project, onClose, onApply, mySkillNames, has
         {/* Project details grid */}
         <div className="grid grid-cols-2 gap-3 rounded-xl bg-page p-4 text-sm">
           {[
-            ['Budget', `PKR ${project.budget_min?.toLocaleString('en-PK')} – ${project.budget_max?.toLocaleString('en-PK')}`],
+            ['Budget', `PKR ${(project.budget_min ?? project.budget ?? 0).toLocaleString('en-PK')} – ${(project.budget_max ?? project.budget ?? 0).toLocaleString('en-PK')}`],
             ['Type', project.project_type],
-            ['Duration', project.duration],
-            ['Experience', project.experience_level],
+            ['Duration', project.duration || '—'],
+            ['Experience', project.experience_level || '—'],
             ['Deadline', project.deadline ? `${formatDate(project.deadline)} (${days !== null ? (days <= 0 ? 'Overdue' : `${days}d left`) : '—'})` : '—'],
             ['Posted', formatDate(project.posted)],
-            ['Proposals', project.proposals],
+            ['Proposals', proposalCount],
           ].map(([k, v]) => (
             <div key={k}>
               <p className="text-xs text-muted">{k}</p>
@@ -659,10 +689,10 @@ function ProjectDetailModal({ open, project, onClose, onApply, mySkillNames, has
           <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Client</h4>
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-navy font-bold text-sm text-white">
-              {project.client_name.split(' ').map(w=>w[0]).slice(0,2).join('')}
+              {clientName.split(' ').map(w=>w[0]).slice(0,2).join('')}
             </span>
             <div>
-              <p className="font-semibold text-navy">{project.client_name}
+              <p className="font-semibold text-navy">{clientName}
                 {project.client_verified && <CheckCircle2 className="ml-1 inline h-3.5 w-3.5 fill-brand text-white" />}
               </p>
               <p className="flex items-center gap-2 text-xs text-muted">

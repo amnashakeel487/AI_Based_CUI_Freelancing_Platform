@@ -321,6 +321,9 @@ async def update_project_status(
     skills_map = _attach_skills([project_id], supabase)
     counts = _get_proposal_counts([project_id], supabase)
     return _build_project_item(r, skills_map, counts)
+
+
+@router.get("/", response_model=ProjectListResponse)
 async def browse_projects(
     q: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
@@ -339,7 +342,7 @@ async def browse_projects(
         supabase.table("projects")
         .select(
             "id, title, description, requirements, budget, budget_min, project_type, deadline, status, "
-            "categories(name), profiles!projects_client_id_fkey(full_name)"
+            "client_id, created_at, categories(name), profiles!projects_client_id_fkey(full_name)"
         )
         .eq("status", "open")
     )
@@ -387,6 +390,7 @@ async def browse_projects(
     project_ids = [r["id"] for r in rows]
     skills_map = _attach_skills(project_ids, supabase)
     saved_ids = _get_saved_ids(user.user_id, supabase)
+    proposal_counts = _get_proposal_counts(project_ids, supabase)
 
     # Skill filter (post-query since it's on a join)
     if skill:
@@ -405,9 +409,11 @@ async def browse_projects(
             project_type=r["project_type"],
             deadline=r.get("deadline"),
             status=r["status"],
+            client_id=r.get("client_id"),
             client_name=r.get("profiles", {}).get("full_name") if r.get("profiles") else None,
             skills=skills_map.get(r["id"], []),
             saved=r["id"] in saved_ids,
+            proposal_count=proposal_counts.get(r["id"], 0),
         ))
 
     total = len(items)
