@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import {
-  AlertCircle, BookOpen, Brain, Code2, Database, Edit3,
-  Layers, Layout, Plus, Search, Sparkles, Trash2, Wrench, X,
+  AlertCircle, BookOpen, Code2, Edit3,
+  Layers, Plus, Search, Sparkles, Trash2, Wrench, X,
 } from 'lucide-react'
 import {
   Badge, Button, Card, ConfirmDialog, EmptyState,
@@ -12,15 +12,6 @@ import { useAsync } from '../../hooks/useAsync'
 import { getMySkills, replaceSkills } from '../../services/skillsService'
 
 // ─── constants ────────────────────────────────────────────────────────────────
-
-const CATEGORIES = [
-  { id: 'all',      label: 'All Skills',         icon: Layers  },
-  { id: 'frontend', label: 'Frontend',            icon: Layout  },
-  { id: 'backend',  label: 'Backend',             icon: Code2   },
-  { id: 'database', label: 'Database',            icon: Database },
-  { id: 'ai',       label: 'AI / ML',             icon: Brain   },
-  { id: 'other',    label: 'Other',               icon: Wrench  },
-]
 
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Expert']
 
@@ -278,7 +269,6 @@ export default function Skills() {
 
   const [skills, setSkillsState] = useState(null)
   const [saving,   setSaving]    = useState(false)
-  const [activeTab, setActiveTab] = useState('all')
   const [search,    setSearch]   = useState('')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing,   setEditing]  = useState(null)   // skill being edited
@@ -299,17 +289,13 @@ export default function Skills() {
 
   // ── filtered list ──
   const filtered = useMemo(() => {
-    let list = displayed
-    if (activeTab !== 'all') list = list.filter(s => s.category === activeTab)
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      list = list.filter(s =>
-        s.name.toLowerCase().includes(q) ||
-        s.description?.toLowerCase().includes(q)
-      )
-    }
-    return list
-  }, [displayed, activeTab, search])
+    if (!search.trim()) return displayed
+    const q = search.toLowerCase()
+    return displayed.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      s.description?.toLowerCase().includes(q)
+    )
+  }, [displayed, search])
 
   // ── save to backend ──
   const saveToBackend = async (list) => {
@@ -439,39 +425,20 @@ export default function Skills() {
         </Button>
       </div>
 
-      {/* ── Category tabs + search ────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Category tabs */}
-        <div className="flex gap-1 overflow-x-auto border-b border-line pb-0.5 sm:border-0 sm:pb-0">
-          {CATEGORIES.map(cat => (
-            <button
-              key={cat.id}
-              onClick={() => setActiveTab(cat.id)}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
-                activeTab === cat.id
-                  ? 'bg-brand text-white'
-                  : 'text-muted hover:bg-brand-pale hover:text-navy'
-              )}
-            >
-              <cat.icon className="h-3.5 w-3.5" />
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Search */}
-        <div className="relative shrink-0 sm:w-56">
+      {/* ── Search ────────────────────────────────────────────────────── */}
+      <div className="flex justify-end">
+        <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search skills…"
-            className="h-10 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+            className="h-10 w-full rounded-lg border border-line bg-white pl-9 pr-8 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
           />
           {search && (
             <button
               onClick={() => setSearch('')}
+              aria-label="Clear search"
               className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-navy"
             >
               <X className="h-4 w-4" />
@@ -499,10 +466,10 @@ export default function Skills() {
           <EmptyState
             icon={Search}
             title="No matching skills"
-            text="Try a different category or search term."
+            text="Try a different search term."
             action={
-              <Button variant="outline" onClick={() => { setActiveTab('all'); setSearch('') }}>
-                Clear filters
+              <Button variant="outline" onClick={() => setSearch('')}>
+                Clear search
               </Button>
             }
           />
