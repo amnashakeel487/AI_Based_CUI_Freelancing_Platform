@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Eye, EyeOff, UserCircle, Briefcase, Users, Sparkles, ShieldCheck, ArrowLeft } from 'lucide-react'
-import { Button, Checkbox, Field, cn } from '../../components/ui'
+import { Eye, EyeOff, UserCircle, Briefcase, Users, Sparkles, ShieldCheck, ArrowLeft, Mail, Lock } from 'lucide-react'
+import { Button, cn } from '../../components/ui'
 import { isEmail } from '../../utils/validate'
 import { supabase } from '../../lib/supabase'
 
@@ -162,234 +162,513 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      {/* Left Side - Blue Panel */}
-      <aside className="hidden flex-col justify-between bg-gradient-to-br from-[#1e3a8a] to-[#1e40af] p-12 text-white lg:flex">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand text-white font-bold text-lg">
-            CF
-          </div>
-          <span className="text-xl font-bold">CUI Freelance</span>
-        </div>
+    <div style={{ 
+      fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 1.05fr) minmax(0, 1fr)',
+      minHeight: '100vh',
+      background: '#F4F7FB',
+      color: '#0B2347'
+    }}>
+      {/* Left Panel */}
+      <section style={{
+        position: 'relative',
+        overflow: 'hidden',
+        background: '#0E2A50',
+        color: '#fff',
+        padding: '48px 56px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between'
+      }}>
+        {/* Background Glows */}
+        <div style={{
+          position: 'absolute',
+          width: '520px',
+          height: '520px',
+          borderRadius: '50%',
+          background: '#1560E6',
+          opacity: 0.22,
+          filter: 'blur(90px)',
+          top: '-160px',
+          right: '-180px'
+        }} />
+        <div style={{
+          position: 'absolute',
+          width: '420px',
+          height: '420px',
+          borderRadius: '50%',
+          background: '#1560E6',
+          opacity: 0.14,
+          filter: 'blur(90px)',
+          bottom: '-160px',
+          left: '-140px'
+        }} />
         
-        <div className="space-y-8">
-          <div>
-            <p className="text-sm font-medium text-brand-pale">✨ Built for the CUI community</p>
-            <h2 className="mt-4 text-4xl font-extrabold leading-tight">
-              Real projects for the<br />
-              <span className="text-brand">CUI community.</span>
-            </h2>
-            <p className="mt-4 text-base text-slate-300">
-              Connect with talented students and trusted clients from<br />
-              your own university, and turn your skills into real experience.
-            </p>
+        {/* Logo */}
+        <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: '12px', fontWeight: 800, fontSize: '22px', letterSpacing: '-0.02em' }}>
+          <div style={{
+            width: '42px',
+            height: '42px',
+            borderRadius: '12px',
+            background: '#1560E6',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '16px',
+            fontWeight: 800,
+            boxShadow: '0 8px 20px rgba(21, 96, 230, 0.45)'
+          }}>CF</div>
+          CUI Freelance
+        </div>
+
+        {/* Content */}
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '6px 14px',
+            borderRadius: '999px',
+            background: 'rgba(255, 255, 255, 0.08)',
+            border: '1px solid rgba(255, 255, 255, 0.14)',
+            fontSize: '13px',
+            fontWeight: 600,
+            color: '#CFE0FF',
+            marginBottom: '22px'
+          }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#4FA0FF' }} />
+            Built for the CUI community
           </div>
+          
+          <h1 style={{
+            margin: '0 0 18px',
+            fontSize: '52px',
+            lineHeight: 1.08,
+            fontWeight: 800,
+            letterSpacing: '-0.03em',
+            maxWidth: '520px'
+          }}>
+            Real projects for the <span style={{ color: '#5AA2FF' }}>CUI community.</span>
+          </h1>
+          
+          <p style={{
+            margin: '0 0 34px',
+            fontSize: '17px',
+            lineHeight: 1.6,
+            color: '#B9C8E0',
+            maxWidth: '470px'
+          }}>
+            Connect with talented students and trusted clients from your own university, and turn your skills into real experience.
+          </p>
 
-          <div className="space-y-5">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-800/50">
-                <Users className="h-6 w-6 text-brand" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: '480px' }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              padding: '14px 16px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.06)',
+              border: '1px solid rgba(255, 255, 255, 0.10)'
+            }}>
+              <div style={{
+                flexShrink: 0,
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                background: 'rgba(21, 96, 230, 0.28)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Users size={22} color="#7DB2FF" strokeWidth={1.8} />
               </div>
               <div>
-                <h3 className="font-bold text-white">Your own university network</h3>
-                <p className="mt-1 text-sm text-slate-300">Freelancers and clients from CUI</p>
+                <div style={{ display: 'block', fontSize: '15px', fontWeight: 700 }}>Your own university network</div>
+                <small style={{ fontSize: '13px', color: '#A9BAD6' }}>Freelancers and clients from CUI</small>
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-800/50">
-                <Sparkles className="h-6 w-6 text-brand" />
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              padding: '14px 16px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.06)',
+              border: '1px solid rgba(255, 255, 255, 0.10)'
+            }}>
+              <div style={{
+                flexShrink: 0,
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                background: 'rgba(21, 96, 230, 0.28)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Sparkles size={22} color="#7DB2FF" strokeWidth={1.8} />
               </div>
               <div>
-                <h3 className="font-bold text-white">Smart matching</h3>
-                <p className="mt-1 text-sm text-slate-300">Based on skills and project needs</p>
+                <div style={{ display: 'block', fontSize: '15px', fontWeight: 700 }}>Smart matching</div>
+                <small style={{ fontSize: '13px', color: '#A9BAD6' }}>Based on skills and project needs</small>
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-800/50">
-                <ShieldCheck className="h-6 w-6 text-brand" />
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              padding: '14px 16px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.06)',
+              border: '1px solid rgba(255, 255, 255, 0.10)'
+            }}>
+              <div style={{
+                flexShrink: 0,
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                background: 'rgba(21, 96, 230, 0.28)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <ShieldCheck size={22} color="#7DB2FF" strokeWidth={1.8} />
               </div>
               <div>
-                <h3 className="font-bold text-white">Verified members only</h3>
-                <p className="mt-1 text-sm text-slate-300">COMSATS email required to join</p>
+                <div style={{ display: 'block', fontSize: '15px', fontWeight: 700 }}>Verified members only</div>
+                <small style={{ fontSize: '13px', color: '#A9BAD6' }}>COMSATS email required to join</small>
               </div>
             </div>
           </div>
         </div>
 
-        <p className="text-sm text-slate-400">© CUI Freelance prototype</p>
-      </aside>
-
-      {/* Right Side - Login Form */}
-      <main className="flex flex-col bg-slate-50">
-        <div className="px-6 py-6">
-          <Link 
-            to="/" 
-            className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-brand transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to home
-          </Link>
+        {/* Footer */}
+        <div style={{ position: 'relative', zIndex: 1, fontSize: '13px', color: '#8FA3C4' }}>
+          © CUI Freelance prototype
         </div>
+      </section>
 
-        <div className="flex flex-1 items-center justify-center px-6 py-8">
-          <div className="w-full max-w-md">
-            <form onSubmit={submit} noValidate className="rounded-2xl bg-white p-8 shadow-xl">
-              <div className="mb-6">
-                <h1 className="text-3xl font-extrabold text-navy">Log in</h1>
-                <p className="mt-2 text-sm text-muted">Welcome back to CUI Freelance.</p>
+      {/* Right Panel */}
+      <section style={{
+        display: 'flex',
+        flexDirection: 'column',
+        padding: '36px 56px 40px'
+      }}>
+        <Link to="/" style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '8px',
+          color: '#1560E6',
+          fontWeight: 600,
+          fontSize: '15px',
+          textDecoration: 'none',
+          alignSelf: 'flex-start',
+          minHeight: '44px'
+        }}>
+          <ArrowLeft size={18} />
+          Back to home
+        </Link>
+
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}>
+          <form onSubmit={submit} noValidate style={{
+            width: '100%',
+            maxWidth: '480px',
+            background: '#fff',
+            borderRadius: '24px',
+            padding: '40px',
+            boxShadow: '0 24px 60px -20px rgba(14, 42, 80, 0.22), 0 2px 6px rgba(14, 42, 80, 0.06)',
+            border: '1px solid #E3EAF4'
+          }}>
+            <h2 style={{
+              margin: '0 0 6px',
+              fontSize: '32px',
+              fontWeight: 800,
+              letterSpacing: '-0.025em',
+              color: '#0B2347'
+            }}>Log in</h2>
+            
+            <p style={{
+              margin: '0 0 26px',
+              color: '#5B6B82',
+              fontSize: '15px'
+            }}>Welcome back to CUI Freelance.</p>
+
+            {err.general && (
+              <div role="alert" style={{
+                marginBottom: '20px',
+                padding: '12px 16px',
+                borderRadius: '12px',
+                background: '#FEE',
+                border: '1px solid #FCC',
+                color: '#C00',
+                fontSize: '14px'
+              }}>
+                {err.general}
               </div>
+            )}
 
-              {err.general && (
-                <div role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-bad">
-                  {err.general}
-                </div>
-              )}
+            <label style={{
+              display: 'block',
+              fontSize: '14px',
+              fontWeight: 600,
+              marginBottom: '8px',
+              color: '#0B2347'
+            }}>
+              I am a <span style={{ color: '#D92D3A', fontStyle: 'normal' }}>*</span>
+            </label>
 
-              {/* Role Selection */}
-              <Field label="I am a" required htmlFor="login-role" error={err.role} className="mb-5">
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setV({ ...v, role: 'freelancer' })}
-                    className={cn(
-                      'flex flex-col items-center gap-3 rounded-xl border-2 p-5 transition-all',
-                      v.role === 'freelancer'
-                        ? 'border-brand bg-brand/5 shadow-sm ring-2 ring-brand/20'
-                        : 'border-slate-200 hover:border-brand/50 hover:bg-brand/5'
-                    )}
-                  >
-                    <div className={cn(
-                      'flex h-12 w-12 items-center justify-center rounded-full',
-                      v.role === 'freelancer' ? 'bg-brand text-white' : 'bg-slate-100 text-slate-400'
-                    )}>
-                      <UserCircle className="h-6 w-6" />
-                    </div>
-                    <span className={cn(
-                      'text-sm font-bold',
-                      v.role === 'freelancer' ? 'text-brand' : 'text-slate-600'
-                    )}>
-                      Freelancer
-                    </span>
-                  </button>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '12px',
+              marginBottom: '22px'
+            }}>
+              <button
+                type="button"
+                onClick={() => setV({ ...v, role: 'freelancer' })}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minHeight: '92px',
+                  justifyContent: 'center',
+                  borderRadius: '14px',
+                  border: v.role === 'freelancer' ? '1.5px solid #1560E6' : '1.5px solid #D5DFEE',
+                  background: v.role === 'freelancer' ? '#EEF4FF' : '#fff',
+                  font: "600 15px 'Plus Jakarta Sans', sans-serif",
+                  color: v.role === 'freelancer' ? '#1560E6' : '#41536E',
+                  cursor: 'pointer',
+                  boxShadow: v.role === 'freelancer' ? '0 0 0 4px rgba(21, 96, 230, 0.12)' : 'none'
+                }}
+              >
+                <UserCircle size={28} strokeWidth={1.7} />
+                Freelancer
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setV({ ...v, role: 'client' })}
-                    className={cn(
-                      'flex flex-col items-center gap-3 rounded-xl border-2 p-5 transition-all',
-                      v.role === 'client'
-                        ? 'border-brand bg-brand/5 shadow-sm ring-2 ring-brand/20'
-                        : 'border-slate-200 hover:border-brand/50 hover:bg-brand/5'
-                    )}
-                  >
-                    <div className={cn(
-                      'flex h-12 w-12 items-center justify-center rounded-full',
-                      v.role === 'client' ? 'bg-brand text-white' : 'bg-slate-100 text-slate-400'
-                    )}>
-                      <Briefcase className="h-6 w-6" />
-                    </div>
-                    <span className={cn(
-                      'text-sm font-bold',
-                      v.role === 'client' ? 'text-brand' : 'text-slate-600'
-                    )}>
-                      Client
-                    </span>
-                  </button>
-                </div>
-              </Field>
+              <button
+                type="button"
+                onClick={() => setV({ ...v, role: 'client' })}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minHeight: '92px',
+                  justifyContent: 'center',
+                  borderRadius: '14px',
+                  border: v.role === 'client' ? '1.5px solid #1560E6' : '1.5px solid #D5DFEE',
+                  background: v.role === 'client' ? '#EEF4FF' : '#fff',
+                  font: "600 15px 'Plus Jakarta Sans', sans-serif",
+                  color: v.role === 'client' ? '#1560E6' : '#41536E',
+                  cursor: 'pointer',
+                  boxShadow: v.role === 'client' ? '0 0 0 4px rgba(21, 96, 230, 0.12)' : 'none'
+                }}
+              >
+                <Briefcase size={28} strokeWidth={1.7} />
+                Client
+              </button>
+            </div>
 
-              {/* Email */}
-              <Field label="Email" required htmlFor="login-email" error={err.email} className="mb-5">
+            <div style={{ marginBottom: '18px' }}>
+              <label htmlFor="em" style={{
+                display: 'block',
+                fontSize: '14px',
+                fontWeight: 600,
+                marginBottom: '8px',
+                color: '#0B2347'
+              }}>
+                Email <span style={{ color: '#D92D3A', fontStyle: 'normal' }}>*</span>
+              </label>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <Mail size={18} color="#7A8BA6" strokeWidth={1.8} style={{ position: 'absolute', left: '14px' }} />
                 <input
-                  id="login-email"
-                  name="email"
+                  id="em"
                   type="email"
-                  autoComplete="email"
                   value={v.email}
                   onChange={set('email')}
-                  placeholder="fa23-bse-117@cuilahore.edu.pk"
-                  aria-invalid={!!err.email}
-                  className={cn(
-                    'h-11 w-full rounded-lg border bg-white px-4 text-sm text-navy placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/20',
-                    err.email ? 'border-bad focus:border-bad' : 'border-slate-300 focus:border-brand'
-                  )}
+                  style={{
+                    width: '100%',
+                    height: '50px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #D5DFEE',
+                    background: '#F7F9FD',
+                    padding: '0 44px',
+                    font: "500 15px 'Plus Jakarta Sans', sans-serif",
+                    color: '#0B2347',
+                    outline: 'none'
+                  }}
+                  onFocus={(e) => {
+                    e.target.style.borderColor = '#1560E6'
+                    e.target.style.background = '#fff'
+                    e.target.style.boxShadow = '0 0 0 4px rgba(21, 96, 230, 0.12)'
+                  }}
+                  onBlur={(e) => {
+                    e.target.style.borderColor = '#D5DFEE'
+                    e.target.style.background = '#F7F9FD'
+                    e.target.style.boxShadow = 'none'
+                  }}
                 />
-              </Field>
-
-              {/* Password with show/hide toggle */}
-              <Field label="Password" required htmlFor="login-password" error={err.password} className="mb-4">
-                <div className="relative">
-                  <input
-                    id="login-password"
-                    name="password"
-                    type={showPw ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    value={v.password}
-                    onChange={set('password')}
-                    placeholder="••••••••"
-                    aria-invalid={!!err.password}
-                    className={cn(
-                      'h-11 w-full rounded-lg border bg-white px-4 pr-11 text-sm text-navy placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/20',
-                      err.password ? 'border-bad focus:border-bad' : 'border-slate-300 focus:border-brand'
-                    )}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPw((s) => !s)}
-                    aria-label={showPw ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-navy transition-colors"
-                  >
-                    {showPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
-              </Field>
-
-              {/* Remember me & Forgot password */}
-              <div className="mb-6 flex items-center justify-between">
-                <Checkbox 
-                  label="Remember me" 
-                  checked={v.remember} 
-                  onChange={set('remember')} 
-                />
-                <Link 
-                  to="/forgot-password" 
-                  className="text-sm font-semibold text-brand hover:underline transition-all"
-                >
-                  Forgot password?
-                </Link>
               </div>
+              {err.email && <p style={{ marginTop: '6px', fontSize: '13px', color: '#D92D3A' }}>{err.email}</p>}
+            </div>
 
-              {/* Submit button */}
-              <Button 
-                type="submit" 
-                size="lg" 
-                className="mb-5 w-full" 
-                loading={busy}
-              >
-                Log in
-              </Button>
-
-              {/* Sign up link */}
-              <p className="text-center text-sm text-muted">
-                New here?{' '}
-                <Link 
-                  to="/role" 
-                  className="font-semibold text-brand hover:underline"
+            <div style={{ marginBottom: '18px' }}>
+              <label htmlFor="pw" style={{
+                display: 'block',
+                fontSize: '14px',
+                fontWeight: 600,
+                marginBottom: '8px',
+                color: '#0B2347'
+              }}>
+                Password <span style={{ color: '#D92D3A', fontStyle: 'normal' }}>*</span>
+              </label>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <Lock size={18} color="#7A8BA6" strokeWidth={1.8} style={{ position: 'absolute', left: '14px' }} />
+                <input
+                  id="pw"
+                  type={showPw ? 'text' : 'password'}
+                  value={v.password}
+                  onChange={set('password')}
+                  style={{
+                    width: '100%',
+                    height: '50px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #D5DFEE',
+                    background: '#F7F9FD',
+                    padding: '0 44px',
+                    font: "500 15px 'Plus Jakarta Sans', sans-serif",
+                    color: '#0B2347',
+                    outline: 'none'
+                  }}
+                  onFocus={(e) => {
+                    e.target.style.borderColor = '#1560E6'
+                    e.target.style.background = '#fff'
+                    e.target.style.boxShadow = '0 0 0 4px rgba(21, 96, 230, 0.12)'
+                  }}
+                  onBlur={(e) => {
+                    e.target.style.borderColor = '#D5DFEE'
+                    e.target.style.background = '#F7F9FD'
+                    e.target.style.boxShadow = 'none'
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  style={{
+                    position: 'absolute',
+                    right: '4px',
+                    width: '44px',
+                    height: '44px',
+                    border: 0,
+                    background: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer'
+                  }}
                 >
-                  Create an account
-                </Link>
-              </p>
+                  {showPw ? <EyeOff size={20} color="#5B6B82" strokeWidth={1.8} /> : <Eye size={20} color="#5B6B82" strokeWidth={1.8} />}
+                </button>
+              </div>
+              {err.password && <p style={{ marginTop: '6px', fontSize: '13px', color: '#D92D3A' }}>{err.password}</p>}
+            </div>
 
-              {/* Secure login notice */}
-              <p className="mt-6 text-center text-xs text-slate-400">
-                🔒 Secure login for COMSATS members
-              </p>
-            </form>
-          </div>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              margin: '4px 0 24px',
+              fontSize: '14px'
+            }}>
+              <label style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                fontWeight: 500,
+                color: '#41536E',
+                cursor: 'pointer'
+              }}>
+                <input
+                  type="checkbox"
+                  checked={v.remember}
+                  onChange={set('remember')}
+                  style={{
+                    width: '18px',
+                    height: '18px',
+                    accentColor: '#1560E6',
+                    cursor: 'pointer'
+                  }}
+                />
+                Remember me
+              </label>
+              <Link to="/forgot-password" style={{
+                color: '#1560E6',
+                fontWeight: 600,
+                textDecoration: 'none'
+              }}>
+                Forgot password?
+              </Link>
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy}
+              style={{
+                width: '100%',
+                height: '54px',
+                border: 0,
+                borderRadius: '12px',
+                background: busy ? '#8FA3C4' : '#1560E6',
+                color: '#fff',
+                font: "700 16px 'Plus Jakarta Sans', sans-serif",
+                cursor: busy ? 'not-allowed' : 'pointer',
+                boxShadow: '0 10px 22px -6px rgba(21, 96, 230, 0.55)'
+              }}
+            >
+              {busy ? 'Logging in...' : 'Log in'}
+            </button>
+
+            <p style={{
+              margin: '22px 0 0',
+              textAlign: 'center',
+              fontSize: '14px',
+              color: '#5B6B82'
+            }}>
+              New here?{' '}
+              <Link to="/role" style={{
+                color: '#1560E6',
+                fontWeight: 700,
+                textDecoration: 'none'
+              }}>
+                Create an account
+              </Link>
+            </p>
+
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              marginTop: '20px',
+              fontSize: '13px',
+              color: '#5B6B82'
+            }}>
+              <Lock size={15} strokeWidth={1.8} />
+              Secure login for COMSATS members
+            </div>
+          </form>
         </div>
-      </main>
+      </section>
     </div>
   )
 }
