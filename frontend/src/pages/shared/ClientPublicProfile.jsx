@@ -41,7 +41,7 @@ export default function ClientPublicProfile() {
 
   // Determine back-link and messages route based on role
   const isFreelancer = user?.role === 'freelancer'
-  const backTo       = isFreelancer ? '/freelancer/find-users' : '/client/find-users'
+  const backTo       = isFreelancer ? '/freelancer/projects' : '/client/find-users'
   const messagesBase = isFreelancer ? '/freelancer' : '/client'
 
   useEffect(() => {

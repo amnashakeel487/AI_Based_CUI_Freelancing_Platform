@@ -191,10 +191,10 @@ function applyFilters(projects, filters, sort) {
   if (filters.q.trim()) {
     const q = filters.q.toLowerCase()
     list = list.filter(p =>
-      p.title.toLowerCase().includes(q) ||
-      p.description.toLowerCase().includes(q) ||
-      p.skills.some(s => s.toLowerCase().includes(q)) ||
-      p.category.toLowerCase().includes(q)
+      (p.title || '').toLowerCase().includes(q) ||
+      (p.description || '').toLowerCase().includes(q) ||
+      (p.skills || []).some(s => s.toLowerCase().includes(q)) ||
+      (p.category || '').toLowerCase().includes(q)
     )
   }
 
@@ -202,14 +202,14 @@ function applyFilters(projects, filters, sort) {
   if (filters.category) list = list.filter(p => p.category === filters.category)
 
   // skill
-  if (filters.skill) list = list.filter(p => p.skills.some(s => s.toLowerCase() === filters.skill.toLowerCase()))
+  if (filters.skill) list = list.filter(p => (p.skills || []).some(s => s.toLowerCase() === filters.skill.toLowerCase()))
 
   // experience
   if (filters.experience) list = list.filter(p => p.experience_level === filters.experience)
 
   // budget
-  if (filters.min_budget) list = list.filter(p => p.budget_max >= Number(filters.min_budget))
-  if (filters.max_budget) list = list.filter(p => p.budget_min <= Number(filters.max_budget))
+  if (filters.min_budget) list = list.filter(p => (p.budget_max ?? p.budget ?? 0) >= Number(filters.min_budget))
+  if (filters.max_budget) list = list.filter(p => (p.budget_min ?? p.budget ?? 0) <= Number(filters.max_budget))
 
   // type
   if (filters.project_type) list = list.filter(p => p.project_type === filters.project_type)
@@ -219,11 +219,15 @@ function applyFilters(projects, filters, sort) {
   if (filters.deadline_window === '30') list = list.filter(p => daysLeft(p.deadline) !== null && daysLeft(p.deadline) <= 30)
 
   // sort
-  if (sort === 'oldest')      list.sort((a,b) => a.posted.localeCompare(b.posted))
-  else if (sort === 'budget_low')  list.sort((a,b) => a.budget_min - b.budget_min)
-  else if (sort === 'budget_high') list.sort((a,b) => b.budget_max - a.budget_max)
-  else if (sort === 'deadline')    list.sort((a,b) => (a.deadline||'9').localeCompare(b.deadline||'9'))
-  else list.sort((a,b) => b.posted.localeCompare(a.posted))  // newest
+  const dateOf = p => String(p.posted || p.created_at || '')
+  const minBudgetOf = p => Number(p.budget_min ?? p.budget ?? 0)
+  const maxBudgetOf = p => Number(p.budget_max ?? p.budget ?? 0)
+
+  if (sort === 'oldest')           list.sort((a,b) => dateOf(a).localeCompare(dateOf(b)))
+  else if (sort === 'budget_low')  list.sort((a,b) => minBudgetOf(a) - minBudgetOf(b))
+  else if (sort === 'budget_high') list.sort((a,b) => maxBudgetOf(b) - maxBudgetOf(a))
+  else if (sort === 'deadline')    list.sort((a,b) => (a.deadline || '9').localeCompare(b.deadline || '9'))
+  else list.sort((a,b) => dateOf(b).localeCompare(dateOf(a)))  // newest
 
   return list
 }
@@ -464,6 +468,28 @@ function ProjectListCard({ project, mySkillNames, isSaved, onSave, onViewDetails
   const urgent    = days !== null && days <= 7
   const matchPct  = project.match_percent ?? 0
   const techLimit = 3
+  const nav = useNavigate()
+  const toast = useToast()
+  const [messaging, setMessaging] = useState(false)
+  const budgetMin = project.budget_min ?? project.budget ?? 0
+  const budgetMax = project.budget_max ?? project.budget ?? 0
+  const proposalCount = project.proposals ?? project.proposal_count ?? 0
+
+  const handleMessageClient = async () => {
+    if (!project.client_id || String(project.id).startsWith('demo-')) {
+      nav('/freelancer/messages')
+      return
+    }
+    setMessaging(true)
+    try {
+      const conv = await createDirectConversation(project.client_id)
+      nav('/freelancer/messages', { state: { conversationId: conv?.id } })
+    } catch (e) {
+      toast(e.message || 'Could not start conversation.', 'error')
+    } finally {
+      setMessaging(false)
+    }
+  }
 
   return (
     <div className="group flex flex-col gap-4 rounded-xl border border-line bg-white p-5 shadow-card transition-shadow hover:shadow-md">
@@ -536,13 +562,13 @@ function ProjectListCard({ project, mySkillNames, isSaved, onSave, onViewDetails
       <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs text-muted sm:grid-cols-4">
         <div className="flex items-center gap-1">
           <DollarSign className="h-3.5 w-3.5 shrink-0 text-brand" />
-          <span className="font-semibold text-navy">PKR {project.budget_min?.toLocaleString('en-PK')}–{(project.budget_max/1000).toFixed(0)}k</span>
+          <span className="font-semibold text-navy">PKR {budgetMin.toLocaleString('en-PK')}–{(budgetMax/1000).toFixed(0)}k</span>
         </div>
         <div className="flex items-center gap-1">
-          <Zap className="h-3.5 w-3.5 shrink-0" />{project.experience_level}
+          <Zap className="h-3.5 w-3.5 shrink-0" />{project.experience_level || '—'}
         </div>
         <div className="flex items-center gap-1">
-          <Clock className="h-3.5 w-3.5 shrink-0" />{project.duration}
+          <Clock className="h-3.5 w-3.5 shrink-0" />{project.duration || '—'}
         </div>
         <div className={cn('flex items-center gap-1', urgent && 'text-bad')}>
           <Calendar className="h-3.5 w-3.5 shrink-0" />
@@ -551,12 +577,18 @@ function ProjectListCard({ project, mySkillNames, isSaved, onSave, onViewDetails
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 text-xs text-muted">
-          <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{project.proposals} proposals</span>
+          <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{proposalCount} proposals</span>
           <span>{project.project_type}</span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {project.client_id && (
+            <Button size="sm" variant="outline" onClick={handleMessageClient} loading={messaging}>
+              <MessageSquare className="h-3.5 w-3.5" />
+              Message Client
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={() => onViewDetails(project)}>View Details</Button>
           <Button size="sm" onClick={() => onApply(project)} disabled={hasApplied}>
             {hasApplied ? 'Applied' : 'Apply Now'}
@@ -587,9 +619,9 @@ function ProjectDetailModal({ open, project, onClose, onApply, mySkillNames, has
     }
     setMessaging(true)
     try {
-      await createDirectConversation(project.client_id)
+      const conv = await createDirectConversation(project.client_id)
       onClose()
-      nav('/freelancer/messages')
+      nav('/freelancer/messages', { state: { conversationId: conv?.id } })
     } catch (e) {
       toast(e.message || 'Could not start conversation.', 'error')
     } finally {

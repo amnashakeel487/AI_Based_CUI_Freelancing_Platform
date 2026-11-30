@@ -24,7 +24,6 @@ import FreelancerPublicProfile from '../pages/client/FreelancerPublicProfile'
 import HiredFreelancers from '../pages/client/HiredFreelancers'
 import ClientFindUsers from '../pages/client/FindClientUsers'
 import ClientPublicProfile from '../pages/shared/ClientPublicProfile'
-import FreelancerFindUsers from '../pages/freelancer/FindUsers'
 import ClientWorkspace from '../pages/client/ClientWorkspace'
 import ClientPayments from '../pages/client/ClientPayments'
 import ClientMessages from '../pages/client/ClientMessages'
@@ -104,7 +103,6 @@ export default function AppRouter() {
         <Route path="notifications" element={<Notifications />} />
         <Route path="reviews" element={<Reviews />} />
         <Route path="ai-tools" element={<AITools />} />
-        <Route path="find-users" element={<FreelancerFindUsers />} />
         <Route path="client-profile/:userId" element={<ClientPublicProfile />} />
         <Route path="earnings" element={<Earnings />} />
         <Route path="transactions" element={<Transactions />} />

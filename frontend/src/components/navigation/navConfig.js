@@ -23,11 +23,6 @@ export const freelancerNav = [
     { to: '/freelancer/proposals',       label: 'My Proposals',      icon: FileText },
   ]},
 
-  // Find Users — peer discovery and direct messaging
-  { id: 'find-users', label: 'Find Users', icon: Users, children: [
-    { to: '/freelancer/find-users', label: 'Find Users', icon: Users },
-  ]},
-
   { id: 'my-work', label: 'My Work', icon: Briefcase, children: [
     { to: '/freelancer/active', label: 'My Active Projects', icon: Briefcase },
   ]},

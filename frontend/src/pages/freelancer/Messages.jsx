@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Search, Send, ArrowLeft, Briefcase, Circle } from 'lucide-react'
 import { Avatar, LoadingState, cn } from '../../components/ui'
 import { useAsync } from '../../hooks/useAsync'
@@ -85,6 +86,7 @@ function MessageBubble({ message }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function Messages() {
+  const location = useLocation()
   const [selectedConv, setSelectedConv] = useState(null)
   const [messages, setMessages] = useState([])
   const [messagesLoading, setMessagesLoading] = useState(false)
@@ -96,6 +98,14 @@ export default function Messages() {
 
   // Load conversations
   const { data: conversations, loading: convsLoading } = useAsync(getConversations)
+
+  // Auto-select conversation when navigated from a project's "Message Client" button
+  useEffect(() => {
+    const targetId = location.state?.conversationId
+    if (!targetId || !Array.isArray(conversations)) return
+    const match = conversations.find(c => c.id === targetId)
+    if (match) setSelectedConv(match)
+  }, [location.state?.conversationId, conversations])
 
   // Filter conversations by search
   const filteredConversations = conversations?.filter(conv =>
