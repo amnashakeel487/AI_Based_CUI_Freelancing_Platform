@@ -69,7 +69,10 @@ async def get_client_profile(
 
     resp = (
         supabase.table("profiles")
-        .select("id, email, role, full_name, phone, city, headline, bio")
+        .select(
+            "id, email, role, full_name, phone, city, headline, bio, "
+            "client_type, organization_name, preferred_categories"
+        )
         .eq("id", user.user_id)
         .single()
         .execute()

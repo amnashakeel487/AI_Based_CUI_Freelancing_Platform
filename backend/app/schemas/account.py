@@ -1,6 +1,8 @@
 """Pydantic schemas for account/settings endpoints."""
-from typing import Optional
-from pydantic import BaseModel
+from typing import List, Optional
+from pydantic import BaseModel, field_validator
+
+from app.schemas.auth import VALID_CLIENT_TYPES
 
 
 class AccountSettingsUpdate(BaseModel):
@@ -19,6 +21,19 @@ class ClientProfileUpdate(BaseModel):
     city: Optional[str] = None
     headline: Optional[str] = None
     bio: Optional[str] = None
+    client_type: Optional[str] = None
+    organization_name: Optional[str] = None
+    preferred_categories: Optional[List[str]] = None
+
+    @field_validator("client_type")
+    @classmethod
+    def validate_client_type(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        cleaned = v.strip()
+        if cleaned not in VALID_CLIENT_TYPES:
+            raise ValueError(f"Invalid client_type. Must be one of: {', '.join(VALID_CLIENT_TYPES)}")
+        return cleaned
 
     class Config:
         from_attributes = True
@@ -34,6 +49,9 @@ class ClientProfileResponse(BaseModel):
     city: Optional[str] = None
     headline: Optional[str] = None
     bio: Optional[str] = None
+    client_type: Optional[str] = None
+    organization_name: Optional[str] = None
+    preferred_categories: List[str] = []
 
     class Config:
         from_attributes = True

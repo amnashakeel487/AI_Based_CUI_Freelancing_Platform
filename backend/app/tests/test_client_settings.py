@@ -215,3 +215,113 @@ def test_put_client_profile_registered(client: TestClient):
 def test_freelancer_account_settings_still_requires_auth(client: TestClient):
     resp = client.put("/api/v1/account/settings", json={"visibility": "public"})
     assert resp.status_code in (401, 403)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Client registration / onboarding persistence tests
+# ══════════════════════════════════════════════════════════════════════════════
+
+@pytest.mark.unit
+def test_post_signup_request_sanitizes_and_validates():
+    from app.schemas.auth import PostSignupRequest
+    from pydantic import ValidationError
+
+    req = PostSignupRequest(
+        role="client",
+        full_name="  Amina Shakeel  ",
+        phone="  +92 300 1234567  ",
+        client_type="Organization",
+        organization_name="  CUI Software Society  ",
+        bio="  We need web apps.  ",
+        preferred_categories=[" Web Development ", "Web Development", "Data & AI"],
+    )
+    assert req.full_name == "Amina Shakeel"
+    assert req.phone == "+92 300 1234567"
+    assert req.client_type == "Organization"
+    assert req.organization_name == "CUI Software Society"
+    assert req.bio == "We need web apps."
+    assert req.preferred_categories == ["Web Development", "Data & AI"]
+
+    with pytest.raises(ValidationError):
+        PostSignupRequest(role="client", full_name="Test", client_type="InvalidType")
+
+
+@pytest.mark.unit
+def test_complete_registration_inserts_client_fields():
+    from app.routers.auth import complete_registration
+    from app.schemas.auth import PostSignupRequest
+    import asyncio
+
+    user = _client_user("client-new")
+    body = PostSignupRequest(
+        role="client",
+        full_name="Amina Shakeel",
+        phone="+92 300 0000000",
+        client_type="Organization",
+        organization_name="CUI Lab",
+        bio="Looking for student developers.",
+        preferred_categories=["Web Development", "Data & AI"],
+    )
+    mock_sb = MagicMock()
+    empty_resp = MagicMock()
+    empty_resp.data = []
+    mock_sb.table.return_value.select.return_value.eq.return_value.execute.return_value = empty_resp
+
+    asyncio.run(complete_registration(request=body, user=user, supabase=mock_sb))
+
+    insert_call = mock_sb.table.return_value.insert.call_args[0][0]
+    assert insert_call["id"] == "client-new"
+    assert insert_call["role"] == "client"
+    assert insert_call["client_type"] == "Organization"
+    assert insert_call["organization_name"] == "CUI Lab"
+    assert insert_call["bio"] == "Looking for student developers."
+    assert insert_call["preferred_categories"] == ["Web Development", "Data & AI"]
+
+
+@pytest.mark.unit
+def test_complete_registration_does_not_overwrite_with_nulls():
+    from app.routers.auth import complete_registration
+    from app.schemas.auth import PostSignupRequest
+    import asyncio
+
+    user = _client_user("client-existing")
+    body = PostSignupRequest(
+        role="client",
+        full_name="Amina Shakeel",
+        phone=None,
+        client_type=None,
+        organization_name=None,
+        bio=None,
+        preferred_categories=None,
+    )
+    mock_sb = MagicMock()
+    existing_resp = MagicMock()
+    existing_resp.data = [{"id": "client-existing", "full_name": "Amina Shakeel"}]
+    mock_sb.table.return_value.select.return_value.eq.return_value.execute.return_value = existing_resp
+
+    asyncio.run(complete_registration(request=body, user=user, supabase=mock_sb))
+
+    update_call = mock_sb.table.return_value.update.call_args[0][0]
+    assert "phone" not in update_call
+    assert "client_type" not in update_call
+    assert "organization_name" not in update_call
+    assert "bio" not in update_call
+    assert "preferred_categories" not in update_call
+
+
+@pytest.mark.unit
+def test_client_email_validation_allows_any_provider(client: TestClient):
+    """Clients can register with Gmail/Outlook/any valid email; freelancers still require COMSATS."""
+    c_resp = client.post(
+        "/api/v1/auth/validate-registration",
+        json={"email": "external.client@gmail.com", "role": "client"},
+    )
+    assert c_resp.status_code == 200
+    assert c_resp.json()["valid"] is True
+
+    f_resp = client.post(
+        "/api/v1/auth/validate-registration",
+        json={"email": "student@gmail.com", "role": "freelancer"},
+    )
+    assert f_resp.status_code == 200
+    assert f_resp.json()["valid"] is False

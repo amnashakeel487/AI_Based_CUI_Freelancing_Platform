@@ -13,7 +13,15 @@ export default function EmailVerification() {
   const { reloadUser } = useAuth()
   const [status, setStatus] = useState('waiting') // waiting | verifying | done | error
   const [errorMsg, setErrorMsg] = useState('')
-  const target = state?.role === 'client' ? '/onboarding/client' : '/onboarding/freelancer'
+  let savedDraft = null
+  try {
+    savedDraft = JSON.parse(sessionStorage.getItem('cui_client_reg_draft') || 'null')
+  } catch {
+    savedDraft = null
+  }
+  const effectiveRole = state?.role || savedDraft?.role || 'freelancer'
+  const effectiveEmail = state?.email || savedDraft?.email || ''
+  const target = effectiveRole === 'client' ? '/onboarding/client' : '/onboarding/freelancer'
 
   // Handle magic link callback: Supabase redirects back to the app with
   // a session in the URL hash (#access_token=...) after the user clicks the link.
@@ -23,16 +31,24 @@ export default function EmailVerification() {
         if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session) {
           setStatus('verifying')
           try {
+            const meta = session.user?.user_metadata || {}
+            const role = state?.role || savedDraft?.role || meta.role || 'freelancer'
+            const fullName = state?.full_name || savedDraft?.full_name || meta.full_name || ''
+            const phone = state?.phone || savedDraft?.phone || meta.phone || null
+            const clientType = state?.client_type || savedDraft?.client_type || meta.client_type
+            const orgName = state?.organization_name || savedDraft?.organization_name || meta.organization_name
+
             // Create profile rows in the database
             await completeRegistration({
-              role: state?.role || 'freelancer',
-              full_name: state?.full_name || session.user?.user_metadata?.full_name || '',
-              phone: state?.phone || session.user?.user_metadata?.phone || null,
+              role,
+              full_name: fullName,
+              phone,
+              ...(role === 'client' ? { client_type: clientType, organization_name: orgName } : {}),
             })
             await reloadUser()
             toast('Email verified successfully!')
             setStatus('done')
-            nav(target)
+            nav(role === 'client' ? '/onboarding/client' : '/onboarding/freelancer')
           } catch (err) {
             setStatus('error')
             setErrorMsg(err.message || 'Verification failed. Please try again.')
@@ -41,7 +57,7 @@ export default function EmailVerification() {
       }
     )
     return () => subscription.unsubscribe()
-  }, [nav, target, state, reloadUser, toast])
+  }, [nav, state, reloadUser, toast])
 
   return (
     <div className="space-y-6 text-center">
@@ -53,7 +69,7 @@ export default function EmailVerification() {
         <h1 className="text-2xl font-extrabold">Check your email</h1>
         <p className="mt-2 text-sm text-muted">
           We sent a verification link to{' '}
-          <strong className="text-navy">{state?.email || 'your email'}</strong>.
+          <strong className="text-navy">{effectiveEmail || 'your email'}</strong>.
         </p>
       </div>
 

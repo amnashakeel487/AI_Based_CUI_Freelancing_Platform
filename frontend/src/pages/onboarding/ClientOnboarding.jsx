@@ -1,30 +1,72 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Input, Select, Textarea, cn } from '../../components/ui'
+import { Button, Card, Input, Select, Textarea, cn, useToast } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
+import { completeRegistration } from '../../services/authService'
+import { clearApiCache } from '../../services/api'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+const REG_DRAFT_KEY = 'cui_client_reg_draft'
+const ONBOARDING_DRAFT_KEY = 'cui_client_onboarding_draft'
 
 const categories = [
   'Web Development', 'Mobile Apps', 'UI/UX Design',
   'Data & AI', 'Writing', 'Multimedia',
 ]
 
+function readJsonStorage(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) || 'null')
+  } catch {
+    return null
+  }
+}
+
 export default function ClientOnboarding() {
   const nav = useNavigate()
-  const { user, reloadUser } = useAuth()
+  const toast = useToast()
+  const { user, session, reloadUser } = useAuth()
 
-  const [d, setD] = useState({
-    name:  user?.full_name || '',
-    phone: user?.phone || '',
-    type:  'Individual',
-    org:   '',
-    about: '',
-    cats:  [],
+  const [d, setD] = useState(() => {
+    const onboardingDraft = readJsonStorage(ONBOARDING_DRAFT_KEY)
+    const regDraft = readJsonStorage(REG_DRAFT_KEY)
+    const meta = session?.user?.user_metadata || {}
+    return {
+      name:  onboardingDraft?.name  ?? user?.full_name ?? regDraft?.full_name ?? meta.full_name ?? '',
+      phone: onboardingDraft?.phone ?? user?.phone     ?? regDraft?.phone     ?? meta.phone     ?? '',
+      type:  onboardingDraft?.type  ?? user?.client_type ?? regDraft?.client_type ?? meta.client_type ?? 'Individual',
+      org:   onboardingDraft?.org   ?? user?.organization_name ?? regDraft?.organization_name ?? meta.organization_name ?? '',
+      about: onboardingDraft?.about ?? user?.bio ?? '',
+      cats:  Array.isArray(onboardingDraft?.cats)
+        ? onboardingDraft.cats
+        : (Array.isArray(user?.preferred_categories) ? user.preferred_categories : []),
+    }
   })
   const [err,  setErr]  = useState({})
   const [busy, setBusy] = useState(false)
+
+  // Hydrate any missing fields once user/session finishes loading
+  useEffect(() => {
+    const regDraft = readJsonStorage(REG_DRAFT_KEY)
+    const meta = session?.user?.user_metadata || {}
+    setD((prev) => ({
+      ...prev,
+      name:  prev.name  || user?.full_name || regDraft?.full_name || meta.full_name || '',
+      phone: prev.phone || user?.phone     || regDraft?.phone     || meta.phone     || '',
+      type:  prev.type  || user?.client_type || regDraft?.client_type || meta.client_type || 'Individual',
+      org:   prev.org   || user?.organization_name || regDraft?.organization_name || meta.organization_name || '',
+      about: prev.about || user?.bio || '',
+      cats:  prev.cats.length ? prev.cats : (Array.isArray(user?.preferred_categories) ? user.preferred_categories : []),
+    }))
+  }, [user, session])
+
+  // Persist draft across page refreshes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(d))
+    } catch { /* ignore storage errors */ }
+  }, [d])
+
   const set = (k) => (e) => setD((prev) => ({ ...prev, [k]: e.target.value }))
 
   const submit = async (e) => {
@@ -37,39 +79,28 @@ export default function ClientOnboarding() {
 
     setBusy(true)
     try {
-      // Persist onboarding completion via the existing register-complete endpoint.
-      // The endpoint is idempotent, and updating the profiles row with the latest
-      // name/phone is harmless. This sets the client profile as fully onboarded.
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session?.access_token) {
-        await fetch(`${API_URL}/auth/register-complete`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({
-            role: 'client',
-            full_name: d.name,
-            phone: d.phone || null,
-          }),
-        })
-        // Also mark onboarding complete in profiles table
-        await fetch(`${API_URL}/account/onboarding-complete`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        }).catch(() => { /* endpoint may not exist yet — not blocking */ })
-      }
+      await completeRegistration({
+        role: 'client',
+        full_name: d.name.trim(),
+        phone: d.phone.trim() || null,
+        client_type: d.type,
+        organization_name: d.org.trim() || null,
+        bio: d.about.trim() || null,
+        preferred_categories: d.cats,
+      })
+      clearApiCache()
+      try {
+        sessionStorage.removeItem(REG_DRAFT_KEY)
+        sessionStorage.removeItem(ONBOARDING_DRAFT_KEY)
+      } catch { /* ignore */ }
       await reloadUser().catch(() => {})
-    } catch {
-      /* Persistence errors are non-blocking — user can still access dashboard */
+      toast('Client profile saved!')
+      nav('/client/dashboard')
+    } catch (error) {
+      toast(error.message || 'Could not save client profile.', 'error')
     } finally {
       setBusy(false)
     }
-    nav('/client/dashboard')
   }
 
   return (

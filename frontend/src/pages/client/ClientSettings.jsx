@@ -95,11 +95,20 @@ function SectionCard({ title, children, footer }) {
 
 // ── Section A: Personal Information ──────────────────────────────────────────
 
+const CLIENT_TYPES = ['Individual', 'Student project team', 'Organization']
+const CLIENT_CATEGORIES = [
+  'Web Development', 'Mobile Apps', 'UI/UX Design',
+  'Data & AI', 'Writing', 'Multimedia',
+]
+
 function PersonalSection() {
   const toast   = useToast()
   const { user } = useAuth()
 
-  const [form,    setForm]    = useState({ full_name: '', phone: '', city: '', headline: '', bio: '' })
+  const [form,    setForm]    = useState({
+    full_name: '', phone: '', city: '', headline: '', bio: '',
+    client_type: 'Individual', organization_name: '', preferred_categories: [],
+  })
   const [saved,   setSaved]   = useState(null)   // last-saved snapshot for Cancel
   const [loading, setLoading] = useState(true)
   const [busy,    setBusy]    = useState(false)
@@ -109,11 +118,14 @@ function PersonalSection() {
     get('/account/client/profile')
       .then(d => {
         const snap = {
-          full_name: d.full_name ?? '',
-          phone:     d.phone    ?? '',
-          city:      d.city     ?? '',
-          headline:  d.headline ?? '',
-          bio:       d.bio      ?? '',
+          full_name:            d.full_name            ?? '',
+          phone:                d.phone                ?? '',
+          city:                 d.city                 ?? '',
+          headline:             d.headline             ?? '',
+          bio:                  d.bio                  ?? '',
+          client_type:          d.client_type          ?? 'Individual',
+          organization_name:    d.organization_name    ?? '',
+          preferred_categories: Array.isArray(d.preferred_categories) ? d.preferred_categories : [],
         }
         setForm(snap)
         setSaved(snap)
@@ -121,11 +133,14 @@ function PersonalSection() {
       .catch(() => {
         // Fall back to auth context
         const snap = {
-          full_name: user?.full_name ?? '',
-          phone:     user?.phone     ?? '',
-          city:      user?.city      ?? '',
-          headline:  user?.headline  ?? '',
-          bio:       user?.bio       ?? '',
+          full_name:            user?.full_name         ?? '',
+          phone:                user?.phone             ?? '',
+          city:                 user?.city              ?? '',
+          headline:             user?.headline          ?? '',
+          bio:                  user?.bio               ?? '',
+          client_type:          user?.client_type       ?? 'Individual',
+          organization_name:    user?.organization_name ?? '',
+          preferred_categories: Array.isArray(user?.preferred_categories) ? user.preferred_categories : [],
         }
         setForm(snap)
         setSaved(snap)
@@ -134,22 +149,34 @@ function PersonalSection() {
   }, [user])
 
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }))
+  const toggleCat = c => setForm(f => ({
+    ...f,
+    preferred_categories: f.preferred_categories.includes(c)
+      ? f.preferred_categories.filter(x => x !== c)
+      : [...f.preferred_categories, c],
+  }))
 
   const save = async e => {
     e.preventDefault()
     const x = {}
     if (!form.full_name.trim()) x.full_name = 'Full name is required.'
+    if (form.client_type === 'Organization' && !form.organization_name.trim()) {
+      x.organization_name = 'Organization name is required.'
+    }
     setErr(x)
     if (Object.keys(x).length) return
 
     setBusy(true)
     try {
       await put('/account/client/profile', {
-        full_name: form.full_name.trim(),
-        phone:     form.phone.trim()    || null,
-        city:      form.city.trim()     || null,
-        headline:  form.headline.trim() || null,
-        bio:       form.bio.trim()      || null,
+        full_name:            form.full_name.trim(),
+        phone:                form.phone.trim()             || null,
+        city:                 form.city.trim()              || null,
+        headline:             form.headline.trim()          || null,
+        bio:                  form.bio.trim()               || null,
+        client_type:          form.client_type              || null,
+        organization_name:    form.organization_name.trim() || null,
+        preferred_categories: form.preferred_categories,
       })
       clearApiCache()
       setSaved({ ...form })
@@ -193,6 +220,20 @@ function PersonalSection() {
         <LabelRow label="City">
           <input value={form.city} onChange={set('city')} placeholder="e.g. Lahore" className={inputCls(false)} />
         </LabelRow>
+        <LabelRow label="Client Type">
+          <select value={form.client_type} onChange={set('client_type')} className={inputCls(false)}>
+            {CLIENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </LabelRow>
+        <LabelRow label={form.client_type === 'Organization' ? 'Organization Name *' : 'Organization / Team Name'}>
+          <input
+            value={form.organization_name}
+            onChange={set('organization_name')}
+            placeholder="e.g. CUI Software Society"
+            className={inputCls(err.organization_name)}
+          />
+          <FieldError msg={err.organization_name} />
+        </LabelRow>
       </div>
       <LabelRow label="Professional Headline" hint="Shown when freelancers view your profile.">
         <input value={form.headline} onChange={set('headline')} placeholder="e.g. Project Manager, CUI Research Lab" className={inputCls(false)} />
@@ -201,6 +242,27 @@ function PersonalSection() {
         <textarea rows={3} value={form.bio} onChange={set('bio')}
           placeholder="Briefly describe what kinds of projects you post…"
           className={cn(inputCls(false), 'h-auto py-2.5 leading-relaxed')} />
+      </LabelRow>
+      <LabelRow label="Project Categories of Interest" hint="Categories of projects you typically post.">
+        <div className="flex flex-wrap gap-2">
+          {CLIENT_CATEGORIES.map(c => {
+            const on = form.preferred_categories.includes(c)
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleCat(c)}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                  on ? 'border-brand bg-brand-pale text-brand' : 'border-line text-muted hover:bg-page'
+                )}
+              >
+                {c}
+              </button>
+            )
+          })}
+        </div>
       </LabelRow>
     </SectionCard>
   )

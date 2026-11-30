@@ -8,9 +8,9 @@ import { get, post } from './api'
  * Validate email domain before registration.
  * Calls backend to check if email is from allowed domain.
  */
-export async function validateEmail(email) {
+export async function validateEmail(email, role = 'freelancer') {
   try {
-    const response = await post('/auth/validate-registration', { email })
+    const response = await post('/auth/validate-registration', { email, role })
     return response
   } catch (error) {
     console.error('Email validation error:', error)
@@ -20,22 +20,26 @@ export async function validateEmail(email) {
 
 /**
  * Sign up a new user.
- * Validates email domain, then creates Supabase Auth account.
+ * Validates email domain (for freelancers), then creates Supabase Auth account.
  * Profile rows are created via completeRegistration() after email verification.
  */
-export async function signUp({ email, password, full_name, phone, role }) {
-  // First validate the email domain against backend config
-  const validation = await validateEmail(email)
+export async function signUp({ email, password, full_name, phone, role, client_type, organization_name }) {
+  // Validate email against backend policy (clients: any valid email; freelancers: COMSATS domain)
+  const validation = await validateEmail(email, role)
   if (!validation.valid) {
     throw new Error(validation.message)
   }
+
+  const metadata = { full_name, phone, role }
+  if (client_type) metadata.client_type = client_type
+  if (organization_name) metadata.organization_name = organization_name
 
   // Sign up with Supabase Auth – stores metadata for use after verification
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { full_name, phone, role },
+      data: metadata,
     },
   })
 
@@ -52,8 +56,25 @@ export async function signUp({ email, password, full_name, phone, role }) {
  *
  * @param {{ role: string, full_name: string, phone?: string }} meta
  */
-export async function completeRegistration({ role, full_name, phone }) {
-  return post('/auth/register-complete', { role, full_name, phone: phone || null })
+export async function completeRegistration({
+  role,
+  full_name,
+  phone,
+  client_type,
+  organization_name,
+  bio,
+  preferred_categories,
+}) {
+  const payload = {
+    role,
+    full_name,
+    phone: phone || null,
+  }
+  if (client_type !== undefined) payload.client_type = client_type || null
+  if (organization_name !== undefined) payload.organization_name = organization_name || null
+  if (bio !== undefined) payload.bio = bio || null
+  if (preferred_categories !== undefined) payload.preferred_categories = preferred_categories
+  return post('/auth/register-complete', payload)
 }
 
 /**

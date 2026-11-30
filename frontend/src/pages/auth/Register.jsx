@@ -77,10 +77,9 @@ function validateStep(step, v, isClient) {
   }
   if (step === 1) {
     if (isClient) {
-      // client type details
+      // client type details — clients may use any valid email provider
       if (v.clientType === 'Organization' && !v.org.trim()) e.org = 'Enter the organization name.'
       if (!isEmail(v.email)) e.email = 'Enter a valid email address.'
-      else if (REQUIRE_COMSATS_EMAIL && !isComsats(v.email)) e.email = 'Use your COMSATS email address.'
     } else {
       // freelancer account step — email already collected in step 0 (above) — nothing extra here
     }
@@ -133,7 +132,31 @@ function RegisterForm({ role }) {
 
     setBusy(true)
     try {
-      await signUp({ email: v.email, password: v.password, full_name: v.name, phone: v.phone, role })
+      const clientType = isClient ? v.clientType : undefined
+      const orgName = isClient ? (v.org.trim() || null) : undefined
+
+      await signUp({
+        email: v.email,
+        password: v.password,
+        full_name: v.name.trim(),
+        phone: v.phone.trim(),
+        role,
+        client_type: clientType,
+        organization_name: orgName,
+      })
+
+      if (isClient) {
+        try {
+          sessionStorage.setItem('cui_client_reg_draft', JSON.stringify({
+            email: v.email,
+            role,
+            full_name: v.name.trim(),
+            phone: v.phone.trim() || null,
+            client_type: clientType,
+            organization_name: orgName,
+          }))
+        } catch { /* ignore storage errors */ }
+      }
 
       const { data: { session } } = await supabase.auth.getSession()
       if (session?.access_token) {
@@ -143,13 +166,26 @@ function RegisterForm({ role }) {
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-              body: JSON.stringify({ role, full_name: v.name, phone: v.phone || null }),
+              body: JSON.stringify({
+                role,
+                full_name: v.name.trim(),
+                phone: v.phone.trim() || null,
+                ...(isClient ? { client_type: clientType, organization_name: orgName } : {}),
+              }),
             }
           )
         } catch { /* profile creation handled at login if this fails */ }
         nav(isClient ? '/onboarding/client' : '/onboarding/freelancer')
       } else {
-        nav('/verify-email', { state: { email: v.email, role, full_name: v.name, phone: v.phone } })
+        nav('/verify-email', {
+          state: {
+            email: v.email,
+            role,
+            full_name: v.name.trim(),
+            phone: v.phone.trim() || null,
+            ...(isClient ? { client_type: clientType, organization_name: orgName } : {}),
+          },
+        })
       }
     } catch (error) {
       setErr({ general: error.message || 'Registration failed. Please try again.' })
@@ -212,8 +248,8 @@ function RegisterForm({ role }) {
           <div className="space-y-4">
             {isClient ? (
               <>
-                <Input label="COMSATS email" name="email" type="email" required value={v.email} onChange={set('email')}
-                  error={err.email} autoComplete="email" placeholder="name@cuilahore.edu.pk" />
+                <Input label="Email Address" name="email" type="email" required value={v.email} onChange={set('email')}
+                  error={err.email} autoComplete="email" placeholder="you@example.com" />
                 <Select label="Client type" name="clientType" value={v.clientType} onChange={set('clientType')}
                   options={clientTypes} />
                 <Input

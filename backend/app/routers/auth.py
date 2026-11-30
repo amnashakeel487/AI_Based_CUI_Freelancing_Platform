@@ -104,6 +104,14 @@ async def validate_registration_email(
     settings = get_settings()
     allowed_domains = settings.allowed_domains_list
 
+    # Clients may register with any valid email provider (Gmail, Outlook, institutional, etc.)
+    if (request.role or "freelancer").lower() == "client":
+        return EmailValidationResponse(
+            valid=True,
+            message="Email address is valid",
+            allowed_domains=allowed_domains,
+        )
+
     email_domain = request.email.split("@")[1].lower()
 
     # Check if email domain is in allowed list
@@ -139,25 +147,46 @@ async def complete_registration(
     # Check profile doesn't already exist
     existing = (
         supabase.table("profiles")
-        .select("id")
+        .select("id, full_name, phone, client_type, organization_name, bio, preferred_categories")
         .eq("id", user.user_id)
         .execute()
     )
     if not existing.data:
-        # Create profiles row
-        supabase.table("profiles").insert({
+        insert_row = {
             "id": user.user_id,
             "role": request.role,
             "full_name": request.full_name,
             "email": user.email,
             "phone": request.phone,
-        }).execute()
+        }
+        if request.client_type is not None:
+            insert_row["client_type"] = request.client_type
+        if request.organization_name is not None:
+            insert_row["organization_name"] = request.organization_name
+        if request.bio is not None:
+            insert_row["bio"] = request.bio
+        if request.preferred_categories is not None:
+            insert_row["preferred_categories"] = request.preferred_categories
+
+        supabase.table("profiles").insert(insert_row).execute()
     else:
-        # Profile exists — update name/phone in case they changed during onboarding
-        supabase.table("profiles").update({
-            "full_name": request.full_name,
-            "phone": request.phone,
-        }).eq("id", user.user_id).execute()
+        # Profile exists — only update non-empty fields so existing data is never overwritten with blanks
+        updates = {}
+        if request.full_name:
+            updates["full_name"] = request.full_name
+        if request.phone:
+            updates["phone"] = request.phone
+        if request.client_type is not None:
+            updates["client_type"] = request.client_type
+        if request.organization_name is not None:
+            updates["organization_name"] = request.organization_name
+        if request.bio is not None:
+            updates["bio"] = request.bio
+        if request.preferred_categories is not None:
+            updates["preferred_categories"] = request.preferred_categories
+
+        if updates:
+            supabase.table("profiles").update(updates).eq("id", user.user_id).execute()
 
     # For freelancers, also create freelancer_profiles row
     if request.role == "freelancer":
