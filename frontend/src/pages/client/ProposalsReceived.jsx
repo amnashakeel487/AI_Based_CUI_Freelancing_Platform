@@ -8,10 +8,10 @@
  * URL param:  ?project={id}  pre-filters to a specific project (linked from My Projects)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Briefcase, CheckCircle2, Clock, FileText,
-  Search, X, XCircle,
+  Search, User, X, XCircle,
 } from 'lucide-react'
 import {
   Badge, Button, Card, EmptyState,
@@ -84,7 +84,16 @@ function ProposalCard({ bid, onDecide }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-bold text-navy">{bid.freelancer_name ?? 'Freelancer'}</p>
+            {bid.freelancer_id ? (
+              <Link
+                to={`/client/freelancers/${bid.freelancer_id}`}
+                className="font-bold text-navy hover:text-brand hover:underline"
+              >
+                {bid.freelancer_name ?? 'Freelancer'}
+              </Link>
+            ) : (
+              <p className="font-bold text-navy">{bid.freelancer_name ?? 'Freelancer'}</p>
+            )}
             <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', meta.bg)}>
               {meta.label}
             </span>
@@ -135,14 +144,26 @@ function ProposalCard({ bid, onDecide }) {
       )}
 
       {/* Actions */}
-      {canDecide && (
-        <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-          <Button size="sm" onClick={() => onDecide(bid, 'accepted')}>
-            <CheckCircle2 className="h-3.5 w-3.5" /> Accept
-          </Button>
-          <Button size="sm" variant="danger" onClick={() => onDecide(bid, 'rejected')}>
-            <XCircle className="h-3.5 w-3.5" /> Reject
-          </Button>
+      {(canDecide || bid.freelancer_id) && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          {canDecide && (
+            <>
+              <Button size="sm" onClick={() => onDecide(bid, 'accepted')}>
+                <CheckCircle2 className="h-3.5 w-3.5" /> Accept
+              </Button>
+              <Button size="sm" variant="danger" onClick={() => onDecide(bid, 'rejected')}>
+                <XCircle className="h-3.5 w-3.5" /> Reject
+              </Button>
+            </>
+          )}
+          {bid.freelancer_id && (
+            <Link
+              to={`/client/freelancers/${bid.freelancer_id}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-navy transition-colors hover:border-brand/40 hover:bg-page"
+            >
+              <User className="h-3.5 w-3.5" /> View Profile
+            </Link>
+          )}
         </div>
       )}
     </Card>

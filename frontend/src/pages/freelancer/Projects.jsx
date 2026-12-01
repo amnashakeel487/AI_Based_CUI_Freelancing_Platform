@@ -363,7 +363,8 @@ function ProposalModal({ open, project, onClose, appliedIds, onApplied }) {
     const x = {}
     if (!form.cover.trim() || form.cover.trim().length < 50) x.cover = 'Write at least 50 characters in your cover letter.'
     if (!form.budget || isNaN(form.budget) || Number(form.budget) <= 0) x.budget = 'Enter a valid budget above zero.'
-    if (!form.days.trim()) x.days = 'Enter your estimated delivery time.'
+    const daysNum = Number(form.days)
+    if (!form.days.trim() || !Number.isInteger(daysNum) || daysNum < 1) x.days = 'Enter estimated delivery in whole days (at least 1).'
     setErr(x)
     if (Object.keys(x).length) return
 
@@ -374,8 +375,7 @@ function ProposalModal({ open, project, onClose, appliedIds, onApplied }) {
         project_id: project.id,
         cover_letter: form.cover.trim(),
         amount: Number(form.budget),
-        delivery_days: form.days.trim(),
-        notes: form.notes.trim() || null,
+        delivery_days: daysNum,
       })
       
       setDone(true)
@@ -440,8 +440,8 @@ function ProposalModal({ open, project, onClose, appliedIds, onApplied }) {
               {err.budget && <p className="flex items-center gap-1 text-xs text-bad"><AlertCircle className="h-3.5 w-3.5" />{err.budget}</p>}
             </div>
             <div className="space-y-1">
-              <label className="block text-sm font-semibold text-navy">Delivery Time <span className="text-bad">*</span></label>
-              <input value={form.days} onChange={set('days')} placeholder="e.g. 2 weeks" className={inputCls(!!err.days)} />
+              <label className="block text-sm font-semibold text-navy">Delivery Time (days) <span className="text-bad">*</span></label>
+              <input type="number" min="1" step="1" value={form.days} onChange={set('days')} placeholder="e.g. 14" className={inputCls(!!err.days)} />
               {err.days && <p className="flex items-center gap-1 text-xs text-bad"><AlertCircle className="h-3.5 w-3.5" />{err.days}</p>}
             </div>
           </div>

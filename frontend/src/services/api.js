@@ -83,8 +83,24 @@ export async function apiRequest(endpoint, options = {}) {
 
     const data = await response.json()
     if (!response.ok) {
-      const message = data.detail || data.message || 'An error occurred'
-      const code = data.code || 'UNKNOWN_ERROR'
+      let message = 'An error occurred'
+      if (typeof data.detail === 'string') {
+        message = data.detail
+      } else if (Array.isArray(data.detail)) {
+        message = data.detail
+          .map((d) => (typeof d === 'string' ? d : d?.msg || JSON.stringify(d)))
+          .join(', ') || message
+      } else if (data.detail && typeof data.detail === 'object') {
+        message = data.detail.detail || data.detail.message || JSON.stringify(data.detail)
+      } else if (typeof data.message === 'string') {
+        message = data.message
+      }
+      const code =
+        data.code ||
+        (data.detail && typeof data.detail === 'object' && !Array.isArray(data.detail)
+          ? data.detail.code
+          : null) ||
+        'UNKNOWN_ERROR'
       
       // Handle authentication errors - sign out and redirect to login
       if (response.status === 401 || response.status === 403) {

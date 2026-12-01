@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   AlertCircle, Bookmark, Briefcase, Calendar, CheckCircle2,
@@ -872,7 +872,13 @@ export function SubmitProposal() {
             <Input
               label="Bid amount (PKR)" required type="number" min="0"
               value={v.bid} onChange={set('bid')} error={err.bid}
-              hint={`Client budget: ${formatPKR(project.budget)}`}
+              hint={
+                project.budget_min != null && project.budget_max != null
+                  ? `Client budget: ${formatPKR(project.budget_min)} – ${formatPKR(project.budget_max)}`
+                  : project.budget != null
+                    ? `Client budget: ${formatPKR(project.budget)}`
+                    : undefined
+              }
             />
             <Input
               label="Estimated completion (days)" required type="number" min="1"
