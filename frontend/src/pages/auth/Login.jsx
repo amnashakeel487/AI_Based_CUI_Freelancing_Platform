@@ -127,9 +127,18 @@ export default function Login() {
         clearTimeout(tid)
         if (resp.ok) profile = await resp.json()
       } catch {
-        // Backend unreachable — route by Supabase metadata
-        const meta = data.session?.user?.user_metadata
-        profile = meta ? { role: meta.role } : null
+        // Backend unreachable — handled by metadata fallback below
+      }
+
+      if (!profile) {
+        // Backend unreachable or returned non-OK — route by Supabase metadata
+        // with safe defaults to prevent an onboarding loop for existing accounts.
+        const meta = data.session?.user?.user_metadata || {}
+        profile = {
+          role: meta.role || v.role,
+          approval_status: 'approved',
+          onboarding_complete: true,
+        }
       }
 
       // 3. Validate role matches
